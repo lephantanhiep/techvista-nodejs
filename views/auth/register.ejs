@@ -1,0 +1,5 @@
+<%- include('../partials/header') %>
+<section class="auth-wrap"><div class="auth-aside"><span class="eyebrow">TẠO TÀI KHOẢN</span><h1>Bắt đầu mua sắm</h1><p>Mật khẩu được băm bằng bcrypt trước khi lưu vào MySQL.</p></div>
+  <form class="form-card" method="post" action="/auth/dang-ky"><h2>Đăng ký khách hàng</h2><%- include('../partials/errors', { errors }) %><label>Họ và tên<input name="fullName" value="<%= old.fullName || '' %>" required></label><label>Email<input type="email" name="email" value="<%= old.email || '' %>" required></label><label>Số điện thoại<input name="phone" value="<%= old.phone || '' %>" placeholder="0901234567"></label><label>Địa chỉ<input name="address" value="<%= old.address || '' %>"></label><div class="form-grid"><label>Mật khẩu<input type="password" name="password" minlength="6" required></label><label>Xác nhận<input type="password" name="confirmPassword" minlength="6" required></label></div><button class="btn full">Tạo tài khoản</button><p class="form-note">Đã có tài khoản? <a href="/auth/dang-nhap">Đăng nhập</a></p></form>
+</section>
+<%- include('../partials/footer') %>

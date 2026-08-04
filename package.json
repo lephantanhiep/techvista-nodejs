@@ -1,0 +1,46 @@
+{
+  "name": "techvista-nodejs",
+  "version": "2.0.0",
+  "description": "Hệ thống quản lý và bán hàng thiết bị công nghệ TechVista bằng Node.js, Express, EJS và MySQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "check": "node scripts/check-syntax.js && node scripts/check-ejs.js && node scripts/check-project.js && node scripts/check-references.js",
+    "check:syntax": "node scripts/check-syntax.js",
+    "check:project": "node scripts/check-project.js",
+    "check:ejs": "node scripts/check-ejs.js",
+    "check:references": "node scripts/check-references.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "mysql",
+    "ejs",
+    "ecommerce",
+    "hutech"
+  ],
+  "author": "Nhóm TechVista - 24TXTHD1",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.5",
+    "connect-flash": "^0.1.1",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-mysql-session": "^3.0.3",
+    "express-session": "^1.18.1",
+    "express-validator": "^7.2.0",
+    "helmet": "^8.0.0",
+    "method-override": "^3.0.0",
+    "morgan": "^1.10.0",
+    "mysql2": "^3.11.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

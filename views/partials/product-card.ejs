@@ -1,0 +1,29 @@
+<article class="product-card">
+  <div class="product-media">
+    <% if (Number(product.original_price || 0) > Number(product.price)) { %>
+      <span class="discount-badge">-<%= Math.round((1 - Number(product.price) / Number(product.original_price)) * 100) %>%</span>
+    <% } %>
+    <% if (currentUser) { %>
+      <form method="post" action="/yeu-thich/<%= product.id %>/toggle" class="wishlist-form">
+        <button class="wishlist-button <%= (wishlistIds || []).includes(Number(product.id)) ? 'selected' : '' %>" title="Thêm hoặc xóa khỏi yêu thích" aria-label="Yêu thích">♥</button>
+      </form>
+    <% } %>
+    <a href="/san-pham/<%= product.slug %>"><img src="<%= product.image_url %>" alt="<%= product.name %>" loading="lazy"></a>
+  </div>
+  <div class="product-body">
+    <span class="brand"><%= product.brand %> · <%= product.category_name || '' %></span>
+    <h3><a href="/san-pham/<%= product.slug %>"><%= product.name %></a></h3>
+    <div class="rating-line">★ <%= Number(product.average_rating || 0).toFixed(1) %> <span>(<%= product.review_count || 0 %>)</span></div>
+    <p class="price"><%= formatCurrency(product.price) %></p>
+    <% if (product.original_price) { %><p class="old-price"><%= formatCurrency(product.original_price) %></p><% } %>
+    <div class="card-actions">
+      <a class="btn btn-outline" href="/san-pham/<%= product.slug %>">Chi tiết</a>
+      <% if (currentUser) { %>
+        <form method="post" action="/gio-hang/them">
+          <input type="hidden" name="productId" value="<%= product.id %>"><input type="hidden" name="quantity" value="1">
+          <button class="btn">Thêm giỏ</button>
+        </form>
+      <% } else { %><a class="btn" href="/auth/dang-nhap">Mua ngay</a><% } %>
+    </div>
+  </div>
+</article>

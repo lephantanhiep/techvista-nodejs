@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560">
+<defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#0b3b60"/><stop offset="1" stop-color="#146c94"/></linearGradient></defs>
+<rect width="1600" height="560" fill="url(#g)"/>
+<circle cx="1320" cy="130" r="210" fill="rgba(255,255,255,.08)"/>
+<circle cx="1180" cy="430" r="270" fill="rgba(255,255,255,.06)"/>
+<text x="130" y="180" fill="#fff" font-family="Arial" font-size="68" font-weight="700">Công nghệ cho cuộc sống Việt</text>
+<text x="130" y="250" fill="#d9efff" font-family="Arial" font-size="32">Ưu đãi đến 35% • Giao nhanh 2 giờ • Bảo hành minh bạch</text>
+<rect x="130" y="310" width="280" height="72" rx="18" fill="#ffbe0b"/>
+<text x="270" y="358" text-anchor="middle" fill="#0b2740" font-family="Arial" font-size="28" font-weight="700">MUA NGAY</text>
+<text x="1260" y="315" text-anchor="middle" font-size="170">🛍️</text>
+</svg>

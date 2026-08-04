@@ -1,0 +1,6 @@
+<% if (errors && errors.length) { %>
+  <div class="alert error error-list">
+    <strong>Vui lòng kiểm tra lại:</strong>
+    <ul><% errors.forEach((item) => { %><li><%= item %></li><% }) %></ul>
+  </div>
+<% } %>

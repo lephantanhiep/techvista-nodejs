@@ -1,0 +1,5 @@
+<%- include('../partials/header') %>
+<section class="page"><div class="container"><div class="section-title"><div><span class="eyebrow">TÀI KHOẢN</span><h1>Lịch sử đơn hàng</h1></div><a class="btn" href="/san-pham">Mua sắm thêm</a></div>
+  <% if (!orders.length) { %><div class="empty"><h2>Chưa có đơn hàng</h2><p>Đơn đầu tiên của bạn sẽ xuất hiện tại đây.</p></div><% } else { %><div class="order-cards"><% orders.forEach((order) => { %><article><div><a href="/don-hang/<%= order.order_code %>"><strong><%= order.order_code %></strong></a><small><%= formatDateTime(order.created_at) %> · <%= order.item_count %> sản phẩm</small></div><span class="badge <%= order.status %>"><%= statusLabel[order.status] %></span><b><%= formatCurrency(order.total_amount) %></b><a class="btn btn-outline btn-small" href="/don-hang/<%= order.order_code %>">Chi tiết</a></article><% }) %></div><% } %>
+</div></section>
+<%- include('../partials/footer') %>

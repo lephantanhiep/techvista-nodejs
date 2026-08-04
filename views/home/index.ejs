@@ -1,0 +1,53 @@
+<%- include('../partials/header') %>
+<section class="hero">
+  <div class="container hero-inner">
+    <div>
+      <span class="eyebrow">TECHVISTA VIỆT · CÔNG NGHỆ CHÍNH HÃNG</span>
+      <h1>Chọn thiết bị phù hợp cho học tập, công việc và giải trí</h1>
+      <p>Khám phá điện thoại, laptop, màn hình, âm thanh và phụ kiện với thông tin minh bạch, quản lý tồn kho theo thời gian thực và quy trình đặt hàng an toàn.</p>
+      <div class="hero-actions"><a class="btn btn-large" href="/san-pham">Khám phá sản phẩm</a><a class="btn btn-outline btn-large" href="/gioi-thieu">Về TechVista</a></div>
+      <div class="hero-metrics"><div><b>16+</b><span>Sản phẩm mẫu</span></div><div><b>11</b><span>Danh mục</span></div><div><b>24/7</b><span>Đặt hàng trực tuyến</span></div></div>
+    </div>
+    <div class="hero-art"><img src="/images/hero-old.svg" alt="Thiết bị công nghệ TechVista"></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-title"><div><span class="eyebrow">DANH MỤC</span><h2>Mua sắm theo nhu cầu</h2></div><a href="/san-pham">Xem tất cả →</a></div>
+    <div class="category-grid">
+      <% categories.slice(0, 8).forEach((category) => { %>
+        <a href="/san-pham?category=<%= category.slug %>"><b class="category-icon"><%= category.icon || '📦' %></b><strong><%= category.name %></strong><span><%= category.product_count %> sản phẩm</span></a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <div class="section-title"><div><span class="eyebrow">NỔI BẬT</span><h2>Sản phẩm được quan tâm</h2></div><a href="/san-pham?sort=best_selling">Xem thêm →</a></div>
+    <div class="product-grid"><% featured.forEach((product) => { %><%- include('../partials/product-card', { product, wishlistIds }) %><% }) %></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container promo-strip">
+    <div><span class="eyebrow">ƯU ĐÃI HỆ THỐNG</span><h2>Nhập TECH10 giảm 10%</h2><p>Áp dụng đơn từ 5 triệu, giảm tối đa 1 triệu đồng.</p></div>
+    <a class="btn" href="/san-pham">Mua sắm ngay</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-title"><div><span class="eyebrow">BÁN CHẠY</span><h2>Lựa chọn phổ biến</h2></div></div>
+    <div class="product-grid"><% bestSelling.forEach((product) => { %><%- include('../partials/product-card', { product, wishlistIds }) %><% }) %></div>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <div class="section-title"><div><span class="eyebrow">MỚI CẬP NHẬT</span><h2>Sản phẩm mới nhất</h2></div></div>
+    <div class="product-grid"><% newest.forEach((product) => { %><%- include('../partials/product-card', { product, wishlistIds }) %><% }) %></div>
+  </div>
+</section>
+<%- include('../partials/footer') %>
