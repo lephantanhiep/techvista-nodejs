@@ -1,7 +1,7 @@
 const express = require('express');
 const controller = require('../controllers/adminController');
 const { requireAdmin } = require('../middleware/auth');
-const { categoryRules, productRules, couponRules } = require('../middleware/validation');
+const { categoryRules, productRules, couponRules, orderStatusRules } = require('../middleware/validation');
 const router = express.Router();
 router.use(requireAdmin);
 
@@ -20,7 +20,7 @@ router.delete('/danh-muc/:id', controller.deleteCategory);
 
 router.get('/don-hang', controller.orders);
 router.get('/don-hang/:code', controller.orderDetail);
-router.put('/don-hang/:id/trang-thai', controller.updateOrder);
+router.put('/don-hang/:id/trang-thai', orderStatusRules, controller.updateOrder);
 
 router.get('/nguoi-dung', controller.users);
 router.put('/nguoi-dung/:id', controller.updateUser);
