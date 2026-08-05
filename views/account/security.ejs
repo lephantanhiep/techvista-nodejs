@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+<section class="page"><div class="container split account-layout">
+  <aside class="account-sidebar panel">
+    <h3>Tài khoản</h3>
+    <a href="/tai-khoan/ho-so">Hồ sơ cá nhân</a>
+    <a href="/tai-khoan/doi-mat-khau">Đổi mật khẩu</a>
+    <a class="active" href="/tai-khoan/bao-mat">Bảo mật & hoạt động</a>
+    <a href="/don-hang">Lịch sử đơn hàng</a>
+    <a href="/yeu-thich">Sản phẩm yêu thích</a>
+  </aside>
+
+  <div>
+    <div class="page-heading">
+      <span class="eyebrow">AN TOÀN TÀI KHOẢN</span>
+      <h1>Bảo mật & hoạt động đăng nhập</h1>
+      <p>Kiểm tra trạng thái bảo mật và các hoạt động gần đây của tài khoản.</p>
+    </div>
+
+    <div class="security-grid">
+      <article class="panel security-card">
+        <span>Trạng thái</span>
+        <b><%= security.status === 'active' ? 'Đang hoạt động' : 'Đã khóa' %></b>
+        <small>Tài khoản do quản trị viên kiểm soát</small>
+      </article>
+      <article class="panel security-card">
+        <span>Lần đăng nhập sai</span>
+        <b><%= security.failed_login_attempts || 0 %>/5</b>
+        <small>Tự đặt lại về 0 khi đăng nhập đúng</small>
+      </article>
+      <article class="panel security-card">
+        <span>Khóa tạm đến</span>
+        <b><%= security.locked_until ? formatDateTime(security.locked_until) : 'Không bị khóa' %></b>
+        <small>Khóa 15 phút sau 5 lần nhập sai</small>
+      </article>
+      <article class="panel security-card">
+        <span>Đổi mật khẩu gần nhất</span>
+        <b><%= formatDateTime(security.password_changed_at) %></b>
+        <small>Session id được làm mới sau khi đổi</small>
+      </article>
+    </div>
+
+    <section class="panel">
+      <div class="section-title">
+        <div><h2>Lịch sử hoạt động</h2><p class="muted">15 hoạt động đăng nhập gần nhất</p></div>
+        <a class="btn btn-outline btn-small" href="/tai-khoan/doi-mat-khau">Đổi mật khẩu</a>
+      </div>
+      <div class="table-wrap security-table">
+        <table>
+          <thead><tr><th>Thời gian</th><th>Hoạt động</th><th>Địa chỉ IP</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <% if (!activities.length) { %>
+              <tr><td colspan="4" class="muted">Chưa có hoạt động nào được ghi nhận.</td></tr>
+            <% } %>
+            <% activities.forEach((item) => { %>
+              <% const label = {
+                success: 'Đăng nhập thành công', failed: 'Đăng nhập thất bại',
+                blocked: 'Bị chặn', logout: 'Đăng xuất',
+                password_changed: 'Đổi mật khẩu', registered: 'Đăng ký tài khoản'
+              }[item.status] || item.status; %>
+              <tr>
+                <td><%= formatDateTime(item.created_at) %></td>
+                <td><span class="activity-badge <%= item.status %>"><%= label %></span></td>
+                <td><code><%= item.ip_address || '-' %></code></td>
+                <td><%= item.note || '-' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted security-meta">IP đăng nhập gần nhất: <code><%= security.last_login_ip || '-' %></code> · Thời gian: <%= formatDateTime(security.last_login_at) %></p>
+    </section>
+  </div>
+</div></section>
+<%- include('../partials/footer') %>

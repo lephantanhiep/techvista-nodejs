@@ -47,7 +47,7 @@ for (const file of ejsFiles) {
 
 const schema = fs.readFileSync(path.join(root, 'database/schema.sql'), 'utf8');
 const tables = [...schema.matchAll(/CREATE TABLE\s+(\w+)/gi)].map((match) => match[1]);
-const expectedTables = ['users','categories','products','carts','cart_items','coupons','orders','order_details','wishlists','product_reviews','contact_messages'];
+const expectedTables = ['users','login_activity','categories','products','carts','cart_items','coupons','orders','order_details','order_status_history','wishlists','product_reviews','contact_messages'];
 for (const table of expectedTables) {
   if (!tables.includes(table)) includeErrors.push(`database/schema.sql: thiếu bảng ${table}`);
 }

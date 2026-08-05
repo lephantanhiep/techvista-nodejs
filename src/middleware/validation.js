@@ -8,7 +8,12 @@ const registerRules = [
   body('fullName').trim().isLength({ min: 2, max: 100 }).withMessage('Họ tên phải từ 2 đến 100 ký tự.'),
   body('email').trim().isEmail().withMessage('Email không đúng định dạng.').normalizeEmail(),
   body('phone').optional({ checkFalsy: true }).matches(/^0\d{9}$/).withMessage('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.'),
-  body('password').isLength({ min: 6, max: 72 }).withMessage('Mật khẩu phải có ít nhất 6 ký tự.'),
+  body('password')
+    .isLength({ min: 8, max: 72 }).withMessage('Mật khẩu phải từ 8 đến 72 ký tự.')
+    .matches(/[a-z]/).withMessage('Mật khẩu phải có ít nhất một chữ thường.')
+    .matches(/[A-Z]/).withMessage('Mật khẩu phải có ít nhất một chữ hoa.')
+    .matches(/\d/).withMessage('Mật khẩu phải có ít nhất một chữ số.')
+    .not().matches(/\s/).withMessage('Mật khẩu không được chứa khoảng trắng.'),
   body('confirmPassword').custom((value, { req }) => value === req.body.password)
     .withMessage('Mật khẩu xác nhận không khớp.')
 ];
@@ -27,7 +32,12 @@ const profileRules = [
 
 const passwordRules = [
   body('currentPassword').notEmpty().withMessage('Vui lòng nhập mật khẩu hiện tại.'),
-  body('newPassword').isLength({ min: 6, max: 72 }).withMessage('Mật khẩu mới phải có ít nhất 6 ký tự.'),
+  body('newPassword')
+    .isLength({ min: 8, max: 72 }).withMessage('Mật khẩu mới phải từ 8 đến 72 ký tự.')
+    .matches(/[a-z]/).withMessage('Mật khẩu mới phải có ít nhất một chữ thường.')
+    .matches(/[A-Z]/).withMessage('Mật khẩu mới phải có ít nhất một chữ hoa.')
+    .matches(/\d/).withMessage('Mật khẩu mới phải có ít nhất một chữ số.')
+    .not().matches(/\s/).withMessage('Mật khẩu mới không được chứa khoảng trắng.'),
   body('confirmPassword').custom((value, { req }) => value === req.body.newPassword)
     .withMessage('Xác nhận mật khẩu mới không khớp.')
 ];
@@ -47,10 +57,20 @@ const productRules = [
   body('slug').trim().matches(/^[a-z0-9-]+$/).withMessage('Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang.'),
   body('sku').trim().isLength({ min: 3, max: 50 }).withMessage('SKU phải từ 3 đến 50 ký tự.'),
   body('brand').trim().isLength({ min: 1, max: 80 }).withMessage('Vui lòng nhập thương hiệu.'),
-  body('price').isFloat({ min: 0 }).withMessage('Giá bán phải là số không âm.'),
-  body('originalPrice').optional({ checkFalsy: true }).isFloat({ min: 0 }).withMessage('Giá gốc không hợp lệ.'),
+  body('price').isFloat({ min: 1 }).withMessage('Giá bán phải lớn hơn 0.'),
+  body('originalPrice').optional({ checkFalsy: true }).isFloat({ min: 1 })
+    .withMessage('Giá gốc phải lớn hơn 0.')
+    .custom((value, { req }) => {
+      if (!value) return true;
+      return Number(value) >= Number(req.body.price);
+    }).withMessage('Giá gốc phải lớn hơn hoặc bằng giá bán.'),
   body('stock').isInt({ min: 0 }).withMessage('Tồn kho phải là số nguyên không âm.'),
-  body('warrantyMonths').optional({ checkFalsy: true }).isInt({ min: 0, max: 120 }).withMessage('Số tháng bảo hành không hợp lệ.')
+  body('warrantyMonths').optional({ checkFalsy: true }).isInt({ min: 0, max: 120 }).withMessage('Số tháng bảo hành không hợp lệ.'),
+  body('status').isIn(['active', 'inactive']).withMessage('Trạng thái sản phẩm không hợp lệ.'),
+  body('shortDescription').optional({ checkFalsy: true }).trim().isLength({ max: 500 })
+    .withMessage('Mô tả ngắn tối đa 500 ký tự.'),
+  body('tags').optional({ checkFalsy: true }).trim().isLength({ max: 500 })
+    .withMessage('Từ khóa sản phẩm tối đa 500 ký tự.')
 ];
 
 const checkoutRules = [

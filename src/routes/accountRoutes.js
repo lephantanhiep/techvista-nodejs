@@ -9,4 +9,5 @@ router.get('/ho-so', controller.profile);
 router.put('/ho-so', profileRules, controller.updateProfile);
 router.get('/doi-mat-khau', controller.showChangePassword);
 router.put('/doi-mat-khau', passwordRules, controller.changePassword);
+router.get('/bao-mat', controller.security);
 module.exports = router;

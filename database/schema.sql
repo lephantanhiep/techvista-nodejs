@@ -11,8 +11,10 @@ USE techvista_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS contact_messages;
+DROP TABLE IF EXISTS login_activity;
 DROP TABLE IF EXISTS product_reviews;
 DROP TABLE IF EXISTS wishlists;
+DROP TABLE IF EXISTS order_status_history;
 DROP TABLE IF EXISTS order_details;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS coupons;
@@ -33,9 +35,26 @@ CREATE TABLE users (
   avatar_url VARCHAR(500),
   role ENUM('customer','admin') NOT NULL DEFAULT 'customer',
   status ENUM('active','blocked') NOT NULL DEFAULT 'active',
+  failed_login_attempts INT NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL,
   last_login_at DATETIME NULL,
+  last_login_ip VARCHAR(64) NULL,
+  password_changed_at DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+
+CREATE TABLE login_activity (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  email VARCHAR(150) NOT NULL,
+  ip_address VARCHAR(64) NULL,
+  user_agent VARCHAR(500) NULL,
+  status ENUM('success','failed','blocked','logout','password_changed','registered') NOT NULL,
+  note VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_login_activity_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE categories (
@@ -146,6 +165,19 @@ CREATE TABLE order_details (
   CONSTRAINT fk_order_detail_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE order_status_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  old_status ENUM('pending','confirmed','shipping','completed','cancelled') NULL,
+  new_status ENUM('pending','confirmed','shipping','completed','cancelled') NOT NULL,
+  changed_by_user_id INT NULL,
+  changed_by_role ENUM('customer','admin','system') NOT NULL DEFAULT 'system',
+  note VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_order_history_order FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_history_user FOREIGN KEY(changed_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
 CREATE TABLE wishlists (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
@@ -163,6 +195,7 @@ CREATE TABLE product_reviews (
   rating TINYINT NOT NULL,
   comment VARCHAR(1000) NOT NULL,
   status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  verified_purchase TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_review_user_product(user_id, product_id),
@@ -191,5 +224,9 @@ CREATE INDEX idx_product_status ON products(status);
 CREATE INDEX idx_order_user ON orders(user_id);
 CREATE INDEX idx_order_status ON orders(status);
 CREATE INDEX idx_order_created_at ON orders(created_at);
+CREATE INDEX idx_order_history_order ON order_status_history(order_id, created_at);
 CREATE INDEX idx_review_product_status ON product_reviews(product_id, status);
+CREATE INDEX idx_review_verified ON product_reviews(verified_purchase, status);
 CREATE INDEX idx_contact_status ON contact_messages(status);
+CREATE INDEX idx_login_activity_user_time ON login_activity(user_id, created_at);
+CREATE INDEX idx_login_activity_email_time ON login_activity(email, created_at);
