@@ -80,6 +80,12 @@ exports.detail = async (req, res, next) => {
 };
 
 exports.cancel = async (req, res) => {
+  const errors = validationErrors(req);
+  if (errors.length) {
+    req.flash('error', errors.join(' '));
+    return res.redirect(`/don-hang/${req.params.code}`);
+  }
+
   try {
     await OrderModel.cancelByUser(req.params.code, req.session.user.id, req.body.reason);
     req.flash('success', 'Đã hủy đơn hàng và hoàn lại tồn kho.');

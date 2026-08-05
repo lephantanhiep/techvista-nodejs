@@ -7,13 +7,47 @@ const {
   toPositiveInt
 } = require('../utils/helpers');
 
+const STATUS_VALUES = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
+const ROLE_VALUES = ['customer', 'admin', 'system'];
+
+function isIsoDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
+}
+
 class OrderModel {
+  /**
+   * Ghi nhận mỗi lần đơn hàng thay đổi trạng thái.
+   * Lịch sử này giúp khách hàng và quản trị viên biết ai đã thao tác,
+   * chuyển từ trạng thái nào sang trạng thái nào và ghi chú đi kèm.
+   */
+  static async recordStatusHistory(connection, {
+    orderId,
+    oldStatus = null,
+    newStatus,
+    changedByUserId = null,
+    changedByRole = 'system',
+    note = null
+  }) {
+    const safeRole = ROLE_VALUES.includes(changedByRole) ? changedByRole : 'system';
+    const safeStatus = STATUS_VALUES.includes(newStatus) ? newStatus : 'pending';
+    const safeOldStatus = STATUS_VALUES.includes(oldStatus) ? oldStatus : null;
+    const safeNote = String(note || '').trim().slice(0, 255) || null;
+
+    await connection.execute(`
+      INSERT INTO order_status_history(
+        order_id, old_status, new_status, changed_by_user_id,
+        changed_by_role, note
+      ) VALUES (?, ?, ?, ?, ?, ?)
+    `, [orderId, safeOldStatus, safeStatus, changedByUserId, safeRole, safeNote]);
+  }
+
   /**
    * Tạo đơn hàng bằng transaction để đảm bảo tính toàn vẹn:
    * 1) Khóa sản phẩm cần mua.
    * 2) Kiểm tra tồn kho.
    * 3) Tạo orders và order_details.
    * 4) Trừ tồn kho, tăng lượt bán, xóa giỏ hàng.
+   * 5) Ghi lịch sử trạng thái ban đầu.
    * Bất kỳ bước nào lỗi thì toàn bộ thao tác được rollback.
    */
   static async createFromCart(userId, checkoutData) {
@@ -101,6 +135,15 @@ class OrderModel {
           [coupon.id]
         );
       }
+
+      await OrderModel.recordStatusHistory(connection, {
+        orderId: orderResult.insertId,
+        newStatus: 'pending',
+        changedByUserId: userId,
+        changedByRole: 'customer',
+        note: 'Khách hàng tạo đơn hàng'
+      });
+
       await CartModel.clear(userId, connection);
       await connection.commit();
       return orderCode;
@@ -141,14 +184,36 @@ class OrderModel {
       LIMIT 1
     `, params);
     if (!orders[0]) return null;
-    const [details] = await pool.execute(
-      'SELECT * FROM order_details WHERE order_id = ? ORDER BY id',
-      [orders[0].id]
-    );
-    return { ...orders[0], details };
+
+    const [details, history] = await Promise.all([
+      pool.execute(
+        'SELECT * FROM order_details WHERE order_id = ? ORDER BY id',
+        [orders[0].id]
+      ),
+      pool.execute(`
+        SELECT h.*, u.full_name AS changed_by_name
+        FROM order_status_history h
+        LEFT JOIN users u ON u.id = h.changed_by_user_id
+        WHERE h.order_id = ?
+        ORDER BY h.created_at ASC, h.id ASC
+      `, [orders[0].id])
+    ]);
+
+    return {
+      ...orders[0],
+      details: details[0],
+      statusHistory: history[0]
+    };
   }
 
-  static async list({ status = '', q = '', limit = 500 } = {}) {
+  static async list({
+    status = '',
+    q = '',
+    paymentMethod = '',
+    dateFrom = '',
+    dateTo = '',
+    limit = 500
+  } = {}) {
     const params = [];
     let sql = `
       SELECT o.*, u.full_name AS customer_name, u.email AS customer_email,
@@ -157,7 +222,8 @@ class OrderModel {
       JOIN users u ON u.id = o.user_id
       LEFT JOIN order_details od ON od.order_id = o.id
       WHERE 1 = 1`;
-    if (status) {
+
+    if (STATUS_VALUES.includes(status)) {
       sql += ' AND o.status = ?';
       params.push(status);
     }
@@ -165,18 +231,32 @@ class OrderModel {
       sql += ' AND (o.order_code LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)';
       params.push(`%${q}%`, `%${q}%`, `%${q}%`);
     }
+    if (['cod', 'bank_transfer'].includes(paymentMethod)) {
+      sql += ' AND o.payment_method = ?';
+      params.push(paymentMethod);
+    }
+    if (isIsoDate(dateFrom)) {
+      sql += ' AND o.created_at >= ?';
+      params.push(`${dateFrom} 00:00:00`);
+    }
+    if (isIsoDate(dateTo)) {
+      sql += ' AND o.created_at < DATE_ADD(?, INTERVAL 1 DAY)';
+      params.push(`${dateTo} 00:00:00`);
+    }
+
     const safeLimit = toPositiveInt(limit, 500, 1000);
     sql += ` GROUP BY o.id ORDER BY o.created_at DESC LIMIT ${safeLimit}`;
     const [rows] = await pool.execute(sql, params);
     return rows;
   }
 
-  static async updateStatus(id, status) {
+  static async updateStatus(id, status, actor = {}) {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
       const [orders] = await connection.execute(
-        'SELECT id, status, payment_method, coupon_id FROM orders WHERE id = ? FOR UPDATE',
+        `SELECT id, status, payment_method, payment_status, coupon_id
+         FROM orders WHERE id = ? FOR UPDATE`,
         [id]
       );
       const order = orders[0];
@@ -192,6 +272,8 @@ class OrderModel {
       if (!allowedTransitions[order.status]?.includes(status)) {
         throw new Error(`Không thể chuyển từ ${order.status} sang ${status}.`);
       }
+
+      const note = String(actor.note || '').trim().slice(0, 255);
 
       if (status === 'cancelled') {
         const [details] = await connection.execute(
@@ -217,7 +299,13 @@ class OrderModel {
       const paymentStatus = status === 'completed' && order.payment_method === 'cod'
         ? 'paid'
         : null;
-      if (paymentStatus) {
+
+      if (status === 'cancelled') {
+        await connection.execute(
+          'UPDATE orders SET status = ?, cancel_reason = ? WHERE id = ?',
+          [status, note || 'Quản trị viên hủy đơn hàng', id]
+        );
+      } else if (paymentStatus) {
         await connection.execute(
           'UPDATE orders SET status = ?, payment_status = ? WHERE id = ?',
           [status, paymentStatus, id]
@@ -225,6 +313,16 @@ class OrderModel {
       } else {
         await connection.execute('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
       }
+
+      await OrderModel.recordStatusHistory(connection, {
+        orderId: id,
+        oldStatus: order.status,
+        newStatus: status,
+        changedByUserId: actor.userId || null,
+        changedByRole: actor.role || 'admin',
+        note: note || `Cập nhật trạng thái từ ${order.status} sang ${status}`
+      });
+
       await connection.commit();
     } catch (error) {
       await connection.rollback();
@@ -235,6 +333,11 @@ class OrderModel {
   }
 
   static async cancelByUser(orderCode, userId, reason) {
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 5 || cleanReason.length > 255) {
+      throw new Error('Lý do hủy phải từ 5 đến 255 ký tự.');
+    }
+
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -247,6 +350,7 @@ class OrderModel {
       if (!['pending', 'confirmed'].includes(order.status)) {
         throw new Error('Đơn hàng đã được giao vận nên không thể hủy trực tuyến.');
       }
+
       const [details] = await connection.execute(
         'SELECT product_id, quantity FROM order_details WHERE order_id = ?', [order.id]
       );
@@ -265,9 +369,20 @@ class OrderModel {
           [order.coupon_id]
         );
       }
+
       await connection.execute(`
         UPDATE orders SET status = 'cancelled', cancel_reason = ? WHERE id = ?
-      `, [reason || 'Khách hàng yêu cầu hủy', order.id]);
+      `, [cleanReason, order.id]);
+
+      await OrderModel.recordStatusHistory(connection, {
+        orderId: order.id,
+        oldStatus: order.status,
+        newStatus: 'cancelled',
+        changedByUserId: userId,
+        changedByRole: 'customer',
+        note: cleanReason
+      });
+
       await connection.commit();
     } catch (error) {
       await connection.rollback();

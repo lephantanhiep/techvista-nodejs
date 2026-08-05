@@ -1,5 +1,79 @@
 <%- include('../partials/top') %>
-<div class="section-title"><div><h2><%= order.order_code %></h2><p><%= order.customer_name %> · <%= order.customer_email %> · <%= formatDateTime(order.created_at) %></p></div><span class="badge large <%= order.status %>"><%= statusLabel[order.status] %></span></div>
-<div class="order-detail-grid"><section class="panel"><h2>Sản phẩm trong đơn</h2><div class="order-lines"><% order.details.forEach((item)=>{ %><article><div><b><%= item.product_name %></b><small><%= item.product_sku || '-' %></small></div><span><%= item.quantity %> × <%= formatCurrency(item.unit_price) %></span><strong><%= formatCurrency(item.subtotal) %></strong></article><% }) %></div></section><aside><section class="panel"><h2>Thông tin nhận hàng</h2><p><b><%= order.receiver_name %></b><br><%= order.receiver_phone %><br><%= order.shipping_address %></p><p><b>Thanh toán:</b> <%= order.payment_method==='cod'?'COD':'Chuyển khoản' %> · <%= order.payment_status %></p><% if(order.note){ %><p><b>Ghi chú:</b> <%= order.note %></p><% } %></section><section class="summary"><div><span>Tạm tính</span><b><%= formatCurrency(order.subtotal_amount) %></b></div><div><span>Giảm giá</span><b>-<%= formatCurrency(order.discount_amount) %></b></div><div><span>Giao hàng</span><b><%= formatCurrency(order.shipping_fee) %></b></div><div class="grand"><span>Tổng</span><b><%= formatCurrency(order.total_amount) %></b></div></section></aside></div>
-<section class="panel"><h2>Cập nhật trạng thái</h2><form class="status-flow" method="post" action="/admin/don-hang/<%= order.id %>/trang-thai?_method=PUT"><select name="status"><% const transitions={pending:['confirmed','cancelled'],confirmed:['shipping','cancelled'],shipping:['completed'],completed:[],cancelled:[]}; (transitions[order.status]||[]).forEach((item)=>{ %><option value="<%= item %>"><%= statusLabel[item] %></option><% }) %></select><button class="btn" <%= !(transitions[order.status]||[]).length?'disabled':'' %>>Cập nhật</button></form><p class="muted">Luồng hợp lệ: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành. Có thể hủy trước khi giao.</p></section>
+<div class="section-title">
+  <div>
+    <h2><%= order.order_code %></h2>
+    <p><%= order.customer_name %> · <%= order.customer_email %> · <%= formatDateTime(order.created_at) %></p>
+  </div>
+  <span class="badge large <%= order.status %>"><%= statusLabel[order.status] %></span>
+</div>
+
+<div class="order-detail-grid">
+  <section class="panel">
+    <h2>Sản phẩm trong đơn</h2>
+    <div class="order-lines">
+      <% order.details.forEach((item) => { %>
+        <article>
+          <div><b><%= item.product_name %></b><small><%= item.product_sku || '-' %></small></div>
+          <span><%= item.quantity %> × <%= formatCurrency(item.unit_price) %></span>
+          <strong><%= formatCurrency(item.subtotal) %></strong>
+        </article>
+      <% }) %>
+    </div>
+  </section>
+  <aside>
+    <section class="panel">
+      <h2>Thông tin nhận hàng</h2>
+      <p><b><%= order.receiver_name %></b><br><%= order.receiver_phone %><br><%= order.shipping_address %></p>
+      <p><b>Thanh toán:</b> <%= order.payment_method === 'cod' ? 'COD' : 'Chuyển khoản' %> · <%= statusLabel[order.payment_status] %></p>
+      <% if (order.note) { %><p><b>Ghi chú:</b> <%= order.note %></p><% } %>
+      <% if (order.cancel_reason) { %><p class="danger-text"><b>Lý do hủy:</b> <%= order.cancel_reason %></p><% } %>
+    </section>
+    <section class="summary">
+      <div><span>Tạm tính</span><b><%= formatCurrency(order.subtotal_amount) %></b></div>
+      <div><span>Giảm giá</span><b>-<%= formatCurrency(order.discount_amount) %></b></div>
+      <div><span>Giao hàng</span><b><%= formatCurrency(order.shipping_fee) %></b></div>
+      <div class="grand"><span>Tổng</span><b><%= formatCurrency(order.total_amount) %></b></div>
+    </section>
+  </aside>
+</div>
+
+<section class="panel">
+  <h2>Lịch sử xử lý đơn hàng</h2>
+  <div class="status-timeline">
+    <% if (!order.statusHistory || !order.statusHistory.length) { %>
+      <p class="muted">Chưa có dữ liệu lịch sử. Hãy chạy file migration của module Nguyễn Hải Trung.</p>
+    <% } %>
+    <% (order.statusHistory || []).forEach((entry) => { %>
+      <article>
+        <span class="timeline-dot <%= entry.new_status %>"></span>
+        <div>
+          <div class="timeline-heading">
+            <b><%= statusLabel[entry.new_status] %></b>
+            <time><%= formatDateTime(entry.created_at) %></time>
+          </div>
+          <p>
+            <%= entry.old_status ? `${statusLabel[entry.old_status]} → ` : '' %><%= statusLabel[entry.new_status] %>
+            · <%= entry.changed_by_name || (entry.changed_by_role === 'admin' ? 'Quản trị viên' : entry.changed_by_role === 'customer' ? 'Khách hàng' : 'Hệ thống') %>
+          </p>
+          <% if (entry.note) { %><small><%= entry.note %></small><% } %>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Cập nhật trạng thái</h2>
+  <% const transitions = { pending:['confirmed','cancelled'], confirmed:['shipping','cancelled'], shipping:['completed'], completed:[], cancelled:[] }; %>
+  <form class="status-flow status-form" method="post" action="/admin/don-hang/<%= order.id %>/trang-thai?_method=PUT">
+    <select name="status" required>
+      <% (transitions[order.status] || []).forEach((item) => { %>
+        <option value="<%= item %>"><%= statusLabel[item] %></option>
+      <% }) %>
+    </select>
+    <input name="note" maxlength="255" placeholder="Ghi chú xử lý (khuyến khích nhập)">
+    <button class="btn" <%= !(transitions[order.status] || []).length ? 'disabled' : '' %>>Cập nhật</button>
+  </form>
+  <p class="muted">Luồng hợp lệ: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành. Có thể hủy trước khi giao; thao tác được ghi vào lịch sử.</p>
+</section>
 <%- include('../partials/bottom') %>

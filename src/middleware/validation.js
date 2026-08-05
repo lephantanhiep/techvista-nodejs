@@ -62,6 +62,19 @@ const checkoutRules = [
   body('couponCode').optional({ checkFalsy: true }).isLength({ max: 30 }).withMessage('Mã giảm giá không hợp lệ.')
 ];
 
+
+const cancelOrderRules = [
+  body('reason').trim().isLength({ min: 5, max: 255 })
+    .withMessage('Lý do hủy phải từ 5 đến 255 ký tự.')
+];
+
+const orderStatusRules = [
+  body('status').isIn(['confirmed', 'shipping', 'completed', 'cancelled'])
+    .withMessage('Trạng thái đơn hàng không hợp lệ.'),
+  body('note').optional({ checkFalsy: true }).trim().isLength({ max: 255 })
+    .withMessage('Ghi chú cập nhật tối đa 255 ký tự.')
+];
+
 const reviewRules = [
   body('rating').isInt({ min: 1, max: 5 }).withMessage('Điểm đánh giá phải từ 1 đến 5.'),
   body('comment').trim().isLength({ min: 10, max: 1000 }).withMessage('Nội dung đánh giá phải từ 10 đến 1000 ký tự.')
@@ -94,6 +107,8 @@ module.exports = {
   categoryRules,
   productRules,
   checkoutRules,
+  cancelOrderRules,
+  orderStatusRules,
   reviewRules,
   contactRules,
   couponRules

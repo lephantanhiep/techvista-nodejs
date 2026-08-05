@@ -125,7 +125,24 @@ exports.deleteCategory = async (req, res) => {
 };
 
 exports.orders = async (req, res) => {
-  const filters = { status: req.query.status || '', q: req.query.q || '' };
+  const allowedStatuses = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
+  const allowedPayments = ['cod', 'bank_transfer'];
+  const isIsoDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
+
+  const filters = {
+    status: allowedStatuses.includes(req.query.status) ? req.query.status : '',
+    q: String(req.query.q || '').trim().slice(0, 100),
+    paymentMethod: allowedPayments.includes(req.query.paymentMethod) ? req.query.paymentMethod : '',
+    dateFrom: isIsoDate(req.query.dateFrom) ? req.query.dateFrom : '',
+    dateTo: isIsoDate(req.query.dateTo) ? req.query.dateTo : ''
+  };
+
+  if (filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo) {
+    req.flash('error', 'Ngày bắt đầu không được lớn hơn ngày kết thúc.');
+    filters.dateFrom = '';
+    filters.dateTo = '';
+  }
+
   const orders = await OrderModel.list(filters);
   res.render('admin/orders/index', { title: 'Quản lý đơn hàng', orders, filters });
 };
@@ -137,13 +154,19 @@ exports.orderDetail = async (req, res, next) => {
 };
 
 exports.updateOrder = async (req, res) => {
-  if (!['confirmed', 'shipping', 'completed', 'cancelled'].includes(req.body.status)) {
-    req.flash('error', 'Trạng thái đơn hàng không hợp lệ.');
+  const errors = validationErrors(req);
+  if (errors.length) {
+    req.flash('error', errors.join(' '));
     return res.redirect(req.get('referer') || '/admin/don-hang');
   }
+
   try {
-    await OrderModel.updateStatus(req.params.id, req.body.status);
-    req.flash('success', 'Đã cập nhật trạng thái đơn hàng.');
+    await OrderModel.updateStatus(req.params.id, req.body.status, {
+      userId: req.session.user.id,
+      role: 'admin',
+      note: req.body.note
+    });
+    req.flash('success', 'Đã cập nhật trạng thái và ghi nhận lịch sử đơn hàng.');
   } catch (error) {
     req.flash('error', error.message);
   }
