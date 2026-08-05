@@ -1,0 +1,1 @@
+<%- include('../partials/header') %><section class="page"><div class="container error-page"><b>500</b><h1>Hệ thống gặp lỗi</h1><p><%= process.env.NODE_ENV === 'development' && error ? error.message : 'Vui lòng thử lại sau hoặc liên hệ quản trị viên.' %></p><a class="btn" href="/">Về trang chủ</a></div></section><%- include('../partials/footer') %>

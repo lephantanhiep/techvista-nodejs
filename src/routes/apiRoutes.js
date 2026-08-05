@@ -1,0 +1,10 @@
+const express = require('express');
+const controller = require('../controllers/apiController');
+const { requireAdmin } = require('../middleware/auth');
+const router = express.Router();
+router.get('/products', controller.products);
+router.get('/products/:id', controller.product);
+router.get('/categories', controller.categories);
+router.get('/orders/:code/status', controller.orderStatus);
+router.get('/admin/summary', requireAdmin, controller.adminSummary);
+module.exports = router;

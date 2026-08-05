@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<section class="page"><div class="container">
+  <div class="page-heading row-heading">
+    <div>
+      <span class="eyebrow">CỬA HÀNG</span>
+      <h1>Danh sách sản phẩm</h1>
+      <p>Tìm thấy <strong><%= total %></strong> sản phẩm phù hợp.</p>
+    </div>
+  </div>
+
+  <form class="filters product-filters" method="get" action="/san-pham">
+    <input name="q" value="<%= filters.q %>" placeholder="Tên, thương hiệu, SKU...">
+    <select name="category">
+      <option value="">Tất cả danh mục</option>
+      <% categories.forEach((item) => { %>
+        <option value="<%= item.slug %>" <%= filters.category === item.slug ? 'selected' : '' %>><%= item.name %></option>
+      <% }) %>
+    </select>
+    <select name="brand">
+      <option value="">Tất cả thương hiệu</option>
+      <% brands.forEach((brand) => { %>
+        <option value="<%= brand %>" <%= filters.brand === brand ? 'selected' : '' %>><%= brand %></option>
+      <% }) %>
+    </select>
+    <input type="number" min="0" name="minPrice" value="<%= filters.minPrice %>" placeholder="Giá từ">
+    <input type="number" min="0" name="maxPrice" value="<%= filters.maxPrice %>" placeholder="Giá đến">
+    <select name="minRating">
+      <option value="">Mọi mức đánh giá</option>
+      <option value="3" <%= filters.minRating === '3' ? 'selected' : '' %>>Từ 3 sao</option>
+      <option value="4" <%= filters.minRating === '4' ? 'selected' : '' %>>Từ 4 sao</option>
+      <option value="5" <%= filters.minRating === '5' ? 'selected' : '' %>>Đủ 5 sao</option>
+    </select>
+    <select name="sort">
+      <option value="">Nổi bật</option>
+      <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>>Mới nhất</option>
+      <option value="best_selling" <%= filters.sort === 'best_selling' ? 'selected' : '' %>>Bán chạy</option>
+      <option value="rating_desc" <%= filters.sort === 'rating_desc' ? 'selected' : '' %>>Đánh giá cao</option>
+      <option value="discount_desc" <%= filters.sort === 'discount_desc' ? 'selected' : '' %>>Giảm giá nhiều</option>
+      <option value="price_asc" <%= filters.sort === 'price_asc' ? 'selected' : '' %>>Giá tăng dần</option>
+      <option value="price_desc" <%= filters.sort === 'price_desc' ? 'selected' : '' %>>Giá giảm dần</option>
+      <option value="name_asc" <%= filters.sort === 'name_asc' ? 'selected' : '' %>>Tên A–Z</option>
+    </select>
+    <label class="filter-check"><input type="checkbox" name="inStock" value="1" <%= filters.inStock ? 'checked' : '' %>> Còn hàng</label>
+    <label class="filter-check"><input type="checkbox" name="onSale" value="1" <%= filters.onSale ? 'checked' : '' %>> Đang giảm giá</label>
+    <button class="btn">Lọc</button>
+    <a class="btn btn-outline" href="/san-pham">Xóa lọc</a>
+  </form>
+
+  <% if (products.length) { %>
+    <div class="product-grid">
+      <% products.forEach((product) => { %>
+        <%- include('../partials/product-card', { product, wishlistIds }) %>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="empty">
+      <h2>Không tìm thấy sản phẩm</h2>
+      <p>Hãy thay đổi từ khóa, mức đánh giá hoặc khoảng giá.</p>
+      <a class="btn" href="/san-pham">Xem toàn bộ</a>
+    </div>
+  <% } %>
+
+  <% if (totalPages > 1) { %>
+    <nav class="pagination" aria-label="Phân trang">
+      <% for (let page = 1; page <= totalPages; page += 1) {
+        const query = new URLSearchParams({
+          q: filters.q,
+          category: filters.category,
+          brand: filters.brand,
+          minPrice: filters.minPrice,
+          maxPrice: filters.maxPrice,
+          minRating: filters.minRating,
+          inStock: filters.inStock ? '1' : '',
+          onSale: filters.onSale ? '1' : '',
+          sort: filters.sort,
+          page: String(page)
+        });
+        [...query.keys()].forEach((key) => { if (!query.get(key)) query.delete(key); });
+      %>
+        <a class="<%= page === filters.page ? 'active' : '' %>" href="/san-pham?<%= query.toString() %>"><%= page %></a>
+      <% } %>
+    </nav>
+  <% } %>
+</div></section>
+<%- include('../partials/footer') %>

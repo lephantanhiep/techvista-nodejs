@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+<section class="page"><div class="container split contact-layout">
+  <div class="panel"><span class="eyebrow">LIÊN HỆ</span><h1>Gửi yêu cầu hỗ trợ</h1><p>Thông tin được lưu vào bảng <code>contact_messages</code> để quản trị viên theo dõi và cập nhật trạng thái xử lý.</p>
+    <div class="contact-info"><div><b>📍 Địa chỉ</b><span>TP. Hồ Chí Minh</span></div><div><b>☎️ Hotline</b><span>1900 0000</span></div><div><b>✉️ Email</b><span>support@techvista.local</span></div></div>
+  </div>
+  <form class="form-card" method="post" action="/lien-he">
+    <h2>Nội dung liên hệ</h2><%- include('../partials/errors', { errors }) %>
+    <label>Họ và tên<input name="fullName" value="<%= old.fullName || (currentUser?.fullName || '') %>" required></label>
+    <label>Email<input type="email" name="email" value="<%= old.email || (currentUser?.email || '') %>" required></label>
+    <label>Số điện thoại<input name="phone" value="<%= old.phone || '' %>" placeholder="0901234567"></label>
+    <label>Tiêu đề<input name="subject" value="<%= old.subject || '' %>" required></label>
+    <label>Nội dung<textarea name="message" required><%= old.message || '' %></textarea></label>
+    <button class="btn full">Gửi liên hệ</button>
+  </form>
+</div></section>
+<%- include('../partials/footer') %>

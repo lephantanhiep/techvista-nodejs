@@ -1,0 +1,271 @@
+const ProductModel = require('../models/ProductModel');
+const CategoryModel = require('../models/CategoryModel');
+const UserModel = require('../models/UserModel');
+const OrderModel = require('../models/OrderModel');
+const CouponModel = require('../models/CouponModel');
+const ReviewModel = require('../models/ReviewModel');
+const ContactModel = require('../models/ContactModel');
+const { validationErrors } = require('../middleware/validation');
+
+exports.dashboard = async (req, res) => {
+  const [productCount, userCount, orderStats, recentOrders, lowStock, monthlyRevenue, topProducts] = await Promise.all([
+    ProductModel.count(), UserModel.count(), OrderModel.dashboard(),
+    OrderModel.recent(8), ProductModel.lowStock(8),
+    OrderModel.monthlyRevenue(6), OrderModel.topProducts(5)
+  ]);
+  res.render('admin/dashboard', {
+    title: 'Dashboard quản trị', productCount, userCount, orderStats,
+    recentOrders, lowStock, monthlyRevenue, topProducts
+  });
+};
+
+exports.products = async (req, res) => {
+  const filters = { q: req.query.q || '', sort: req.query.sort || 'newest', limit: 100 };
+  const products = await ProductModel.list(filters);
+  res.render('admin/products/index', { title: 'Quản lý sản phẩm', products, filters });
+};
+
+exports.newProduct = async (req, res) => {
+  res.render('admin/products/form', {
+    title: 'Thêm sản phẩm', product: null,
+    categories: await CategoryModel.all(), errors: [], old: {}
+  });
+};
+
+exports.createProduct = async (req, res) => {
+  const errors = validationErrors(req);
+  if (errors.length) {
+    return res.status(422).render('admin/products/form', {
+      title: 'Thêm sản phẩm', product: null,
+      categories: await CategoryModel.all(), errors, old: req.body
+    });
+  }
+  await ProductModel.create(req.body);
+  req.flash('success', 'Đã thêm sản phẩm.');
+  return res.redirect('/admin/san-pham');
+};
+
+exports.editProduct = async (req, res, next) => {
+  const product = await ProductModel.findById(req.params.id);
+  if (!product) return next();
+  res.render('admin/products/form', {
+    title: 'Sửa sản phẩm', product,
+    categories: await CategoryModel.all(), errors: [], old: {}
+  });
+};
+
+exports.updateProduct = async (req, res) => {
+  const errors = validationErrors(req);
+  const product = await ProductModel.findById(req.params.id);
+  if (errors.length) {
+    return res.status(422).render('admin/products/form', {
+      title: 'Sửa sản phẩm', product,
+      categories: await CategoryModel.all(), errors, old: req.body
+    });
+  }
+  await ProductModel.update(req.params.id, req.body);
+  req.flash('success', 'Đã cập nhật sản phẩm.');
+  return res.redirect('/admin/san-pham');
+};
+
+exports.deleteProduct = async (req, res) => {
+  try {
+    await ProductModel.delete(req.params.id);
+    req.flash('success', 'Đã xóa sản phẩm.');
+  } catch (error) {
+    req.flash('error', 'Không thể xóa sản phẩm đã phát sinh đơn hàng. Hãy chuyển trạng thái sang tạm ẩn.');
+  }
+  return res.redirect('/admin/san-pham');
+};
+
+exports.categories = async (req, res) => {
+  res.render('admin/categories/index', {
+    title: 'Quản lý danh mục', categories: await CategoryModel.all(), errors: []
+  });
+};
+
+exports.createCategory = async (req, res) => {
+  const errors = validationErrors(req);
+  if (errors.length) {
+    req.flash('error', errors.join(' '));
+    return res.redirect('/admin/danh-muc');
+  }
+  try {
+    await CategoryModel.create(req.body);
+    req.flash('success', 'Đã thêm danh mục.');
+  } catch (error) {
+    req.flash('error', 'Tên hoặc slug danh mục đã tồn tại.');
+  }
+  return res.redirect('/admin/danh-muc');
+};
+
+exports.updateCategory = async (req, res) => {
+  const errors = validationErrors(req);
+  if (errors.length) {
+    req.flash('error', errors.join(' '));
+    return res.redirect('/admin/danh-muc');
+  }
+  try {
+    await CategoryModel.update(req.params.id, req.body);
+    req.flash('success', 'Đã cập nhật danh mục.');
+  } catch (error) {
+    req.flash('error', 'Không thể cập nhật danh mục. Kiểm tra slug có bị trùng không.');
+  }
+  return res.redirect('/admin/danh-muc');
+};
+
+exports.deleteCategory = async (req, res) => {
+  try {
+    await CategoryModel.delete(req.params.id);
+    req.flash('success', 'Đã xóa danh mục.');
+  } catch (error) {
+    req.flash('error', 'Danh mục đang có sản phẩm nên không thể xóa.');
+  }
+  return res.redirect('/admin/danh-muc');
+};
+
+exports.orders = async (req, res) => {
+  const filters = { status: req.query.status || '', q: req.query.q || '' };
+  const orders = await OrderModel.list(filters);
+  res.render('admin/orders/index', { title: 'Quản lý đơn hàng', orders, filters });
+};
+
+exports.orderDetail = async (req, res, next) => {
+  const order = await OrderModel.findByCode(req.params.code);
+  if (!order) return next();
+  res.render('admin/orders/detail', { title: `Đơn ${order.order_code}`, order });
+};
+
+exports.updateOrder = async (req, res) => {
+  if (!['confirmed', 'shipping', 'completed', 'cancelled'].includes(req.body.status)) {
+    req.flash('error', 'Trạng thái đơn hàng không hợp lệ.');
+    return res.redirect(req.get('referer') || '/admin/don-hang');
+  }
+  try {
+    await OrderModel.updateStatus(req.params.id, req.body.status);
+    req.flash('success', 'Đã cập nhật trạng thái đơn hàng.');
+  } catch (error) {
+    req.flash('error', error.message);
+  }
+  return res.redirect(req.get('referer') || '/admin/don-hang');
+};
+
+exports.users = async (req, res) => {
+  const filters = {
+    q: req.query.q || '', status: req.query.status || '', role: req.query.role || ''
+  };
+  const users = await UserModel.list(filters);
+  res.render('admin/users/index', { title: 'Quản lý người dùng', users, filters });
+};
+
+exports.updateUser = async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || !['customer', 'admin'].includes(req.body.role) || !['active', 'blocked'].includes(req.body.status)) {
+    req.flash('error', 'Vai trò hoặc trạng thái tài khoản không hợp lệ.');
+    return res.redirect('/admin/nguoi-dung');
+  }
+  if (id === Number(req.session.user.id) && req.body.status === 'blocked') {
+    req.flash('error', 'Không thể tự khóa tài khoản đang đăng nhập.');
+    return res.redirect('/admin/nguoi-dung');
+  }
+  await UserModel.setStatus(id, req.body.status);
+  await UserModel.setRole(id, req.body.role);
+  req.flash('success', 'Đã cập nhật tài khoản.');
+  return res.redirect('/admin/nguoi-dung');
+};
+
+exports.coupons = async (req, res) => {
+  res.render('admin/coupons/index', {
+    title: 'Quản lý mã giảm giá', coupons: await CouponModel.list()
+  });
+};
+
+exports.newCoupon = (req, res) => {
+  res.render('admin/coupons/form', {
+    title: 'Thêm mã giảm giá', coupon: null, errors: [], old: {}
+  });
+};
+
+exports.createCoupon = async (req, res) => {
+  const errors = validationErrors(req);
+  if (errors.length) {
+    return res.status(422).render('admin/coupons/form', {
+      title: 'Thêm mã giảm giá', coupon: null, errors, old: req.body
+    });
+  }
+  try {
+    await CouponModel.create(req.body);
+    req.flash('success', 'Đã tạo mã giảm giá.');
+    return res.redirect('/admin/ma-giam-gia');
+  } catch (error) {
+    return res.status(409).render('admin/coupons/form', {
+      title: 'Thêm mã giảm giá', coupon: null,
+      errors: ['Mã giảm giá đã tồn tại hoặc dữ liệu chưa hợp lệ.'], old: req.body
+    });
+  }
+};
+
+exports.editCoupon = async (req, res, next) => {
+  const coupon = await CouponModel.findById(req.params.id);
+  if (!coupon) return next();
+  res.render('admin/coupons/form', {
+    title: 'Sửa mã giảm giá', coupon, errors: [], old: {}
+  });
+};
+
+exports.updateCoupon = async (req, res) => {
+  const errors = validationErrors(req);
+  const coupon = await CouponModel.findById(req.params.id);
+  if (errors.length) {
+    return res.status(422).render('admin/coupons/form', {
+      title: 'Sửa mã giảm giá', coupon, errors, old: req.body
+    });
+  }
+  await CouponModel.update(req.params.id, req.body);
+  req.flash('success', 'Đã cập nhật mã giảm giá.');
+  return res.redirect('/admin/ma-giam-gia');
+};
+
+exports.deleteCoupon = async (req, res) => {
+  try {
+    await CouponModel.delete(req.params.id);
+    req.flash('success', 'Đã xóa mã giảm giá.');
+  } catch (error) {
+    req.flash('error', 'Mã đã được dùng trong đơn hàng, hãy chuyển sang trạng thái tạm ngưng.');
+  }
+  return res.redirect('/admin/ma-giam-gia');
+};
+
+exports.reviews = async (req, res) => {
+  const status = req.query.status || '';
+  res.render('admin/reviews/index', {
+    title: 'Duyệt đánh giá', reviews: await ReviewModel.list({ status }), status
+  });
+};
+
+exports.updateReview = async (req, res) => {
+  if (!['pending', 'approved', 'rejected'].includes(req.body.status)) {
+    req.flash('error', 'Trạng thái đánh giá không hợp lệ.');
+    return res.redirect('/admin/danh-gia');
+  }
+  await ReviewModel.updateStatus(req.params.id, req.body.status);
+  req.flash('success', 'Đã cập nhật trạng thái đánh giá.');
+  return res.redirect('/admin/danh-gia');
+};
+
+exports.contacts = async (req, res) => {
+  const status = req.query.status || '';
+  res.render('admin/contacts/index', {
+    title: 'Liên hệ khách hàng', messages: await ContactModel.list({ status }), status
+  });
+};
+
+exports.updateContact = async (req, res) => {
+  if (!['new', 'processing', 'resolved'].includes(req.body.status)) {
+    req.flash('error', 'Trạng thái liên hệ không hợp lệ.');
+    return res.redirect('/admin/lien-he');
+  }
+  await ContactModel.update(req.params.id, req.body.status, req.body.adminNote);
+  req.flash('success', 'Đã cập nhật nội dung liên hệ.');
+  return res.redirect('/admin/lien-he');
+};

@@ -1,0 +1,13 @@
+const express = require('express');
+const controller = require('../controllers/orderController');
+const { requireAuth } = require('../middleware/auth');
+const { checkoutRules } = require('../middleware/validation');
+const router = express.Router();
+router.use(requireAuth);
+router.get('/', controller.history);
+router.get('/thanh-toan', controller.checkout);
+router.post('/kiem-tra-ma', controller.previewCoupon);
+router.post('/', checkoutRules, controller.create);
+router.get('/:code', controller.detail);
+router.post('/:code/huy', controller.cancel);
+module.exports = router;
