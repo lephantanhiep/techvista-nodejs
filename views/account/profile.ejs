@@ -1,5 +1,26 @@
 <%- include('../partials/header') %>
-<section class="page"><div class="container split account-layout"><aside class="account-sidebar panel"><h3>Tài khoản</h3><a class="active" href="/tai-khoan/ho-so">Hồ sơ cá nhân</a><a href="/tai-khoan/doi-mat-khau">Đổi mật khẩu</a><a href="/don-hang">Lịch sử đơn hàng</a><a href="/yeu-thich">Sản phẩm yêu thích</a></aside>
-  <form class="form-card wide" method="post" action="/tai-khoan/ho-so?_method=PUT"><div class="section-title"><div><span class="eyebrow">TÀI KHOẢN</span><h1>Hồ sơ cá nhân</h1></div><span class="badge <%= user.status %>"><%= statusLabel[user.status] %></span></div><%- include('../partials/errors', { errors }) %><div class="form-grid"><label>Họ và tên<input name="fullName" value="<%= user.full_name || user.fullName || '' %>" required></label><label>Email<input value="<%= user.email %>" disabled></label><label>Số điện thoại<input name="phone" value="<%= user.phone || '' %>"></label><label>Vai trò<input value="<%= user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng' %>" disabled></label></div><label>Địa chỉ<input name="address" value="<%= user.address || '' %>"></label><label>Đường dẫn ảnh đại diện<input type="url" name="avatarUrl" value="<%= user.avatar_url || '' %>" placeholder="https://..."></label><button class="btn">Lưu thay đổi</button><p class="muted">Ngày tham gia: <%= formatDateTime(user.created_at) %> · Đăng nhập gần nhất: <%= formatDateTime(user.last_login_at) %></p></form>
+<section class="page"><div class="container split account-layout">
+  <aside class="account-sidebar panel">
+    <h3>Tài khoản</h3>
+    <a class="active" href="/tai-khoan/ho-so">Hồ sơ cá nhân</a>
+    <a href="/tai-khoan/doi-mat-khau">Đổi mật khẩu</a>
+    <a href="/tai-khoan/bao-mat">Bảo mật & hoạt động</a>
+    <a href="/don-hang">Lịch sử đơn hàng</a>
+    <a href="/yeu-thich">Sản phẩm yêu thích</a>
+  </aside>
+  <form class="form-card wide" method="post" action="/tai-khoan/ho-so?_method=PUT">
+    <div class="section-title"><div><span class="eyebrow">TÀI KHOẢN</span><h1>Hồ sơ cá nhân</h1></div><span class="badge <%= user.status %>"><%= statusLabel[user.status] %></span></div>
+    <%- include('../partials/errors', { errors }) %>
+    <div class="form-grid">
+      <label>Họ và tên<input name="fullName" value="<%= user.full_name || user.fullName || '' %>" required></label>
+      <label>Email<input value="<%= user.email %>" disabled></label>
+      <label>Số điện thoại<input name="phone" value="<%= user.phone || '' %>"></label>
+      <label>Vai trò<input value="<%= user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng' %>" disabled></label>
+    </div>
+    <label>Địa chỉ<input name="address" value="<%= user.address || '' %>"></label>
+    <label>Đường dẫn ảnh đại diện<input type="url" name="avatarUrl" value="<%= user.avatar_url || '' %>" placeholder="https://..."></label>
+    <button class="btn">Lưu thay đổi</button>
+    <p class="muted">Ngày tham gia: <%= formatDateTime(user.created_at) %> · Đăng nhập gần nhất: <%= formatDateTime(user.last_login_at) %></p>
+  </form>
 </div></section>
 <%- include('../partials/footer') %>

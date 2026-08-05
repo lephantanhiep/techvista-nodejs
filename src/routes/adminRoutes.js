@@ -24,6 +24,7 @@ router.put('/don-hang/:id/trang-thai', orderStatusRules, controller.updateOrder)
 
 router.get('/nguoi-dung', controller.users);
 router.put('/nguoi-dung/:id', controller.updateUser);
+router.put('/nguoi-dung/:id/mo-khoa-dang-nhap', controller.unlockUser);
 
 router.get('/ma-giam-gia', controller.coupons);
 router.get('/ma-giam-gia/them', controller.newCoupon);

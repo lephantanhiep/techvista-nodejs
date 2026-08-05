@@ -20,9 +20,25 @@ exports.dashboard = async (req, res) => {
 };
 
 exports.products = async (req, res) => {
-  const filters = { q: req.query.q || '', sort: req.query.sort || 'newest', limit: 100 };
-  const products = await ProductModel.list(filters);
-  res.render('admin/products/index', { title: 'Quản lý sản phẩm', products, filters });
+  const allowedSorts = ['newest', 'price_asc', 'price_desc', 'stock_asc', 'rating_desc', 'discount_desc'];
+  const allowedStatuses = ['', 'active', 'inactive'];
+  const allowedStocks = ['', 'in_stock', 'low_stock', 'out_of_stock'];
+  const filters = {
+    q: String(req.query.q || '').trim().slice(0, 100),
+    category: String(req.query.category || ''),
+    status: allowedStatuses.includes(String(req.query.status || '')) ? String(req.query.status || '') : '',
+    stockStatus: allowedStocks.includes(String(req.query.stockStatus || '')) ? String(req.query.stockStatus || '') : '',
+    onSale: req.query.onSale === '1',
+    sort: allowedSorts.includes(String(req.query.sort || '')) ? String(req.query.sort || '') : 'newest',
+    limit: 100
+  };
+  const [products, categories] = await Promise.all([
+    ProductModel.list(filters),
+    CategoryModel.all()
+  ]);
+  res.render('admin/products/index', {
+    title: 'Quản lý sản phẩm', products, categories, filters
+  });
 };
 
 exports.newProduct = async (req, res) => {
@@ -34,6 +50,13 @@ exports.newProduct = async (req, res) => {
 
 exports.createProduct = async (req, res) => {
   const errors = validationErrors(req);
+  const conflict = errors.length ? null : await ProductModel.findConflict({
+    slug: req.body.slug, sku: req.body.sku
+  });
+  if (conflict) {
+    if (conflict.slug === req.body.slug) errors.push('Slug sản phẩm đã tồn tại.');
+    if (conflict.sku === req.body.sku) errors.push('SKU sản phẩm đã tồn tại.');
+  }
   if (errors.length) {
     return res.status(422).render('admin/products/form', {
       title: 'Thêm sản phẩm', product: null,
@@ -57,6 +80,13 @@ exports.editProduct = async (req, res, next) => {
 exports.updateProduct = async (req, res) => {
   const errors = validationErrors(req);
   const product = await ProductModel.findById(req.params.id);
+  const conflict = errors.length ? null : await ProductModel.findConflict({
+    slug: req.body.slug, sku: req.body.sku, excludeId: req.params.id
+  });
+  if (conflict) {
+    if (conflict.slug === req.body.slug) errors.push('Slug sản phẩm đã được dùng bởi sản phẩm khác.');
+    if (conflict.sku === req.body.sku) errors.push('SKU sản phẩm đã được dùng bởi sản phẩm khác.');
+  }
   if (errors.length) {
     return res.status(422).render('admin/products/form', {
       title: 'Sửa sản phẩm', product,
@@ -197,6 +227,18 @@ exports.updateUser = async (req, res) => {
   return res.redirect('/admin/nguoi-dung');
 };
 
+
+exports.unlockUser = async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    req.flash('error', 'Tài khoản không hợp lệ.');
+    return res.redirect('/admin/nguoi-dung');
+  }
+  await UserModel.unlockLogin(id);
+  req.flash('success', 'Đã mở khóa đăng nhập tạm thời cho tài khoản.');
+  return res.redirect('/admin/nguoi-dung');
+};
+
 exports.coupons = async (req, res) => {
   res.render('admin/coupons/index', {
     title: 'Quản lý mã giảm giá', coupons: await CouponModel.list()
@@ -260,9 +302,15 @@ exports.deleteCoupon = async (req, res) => {
 };
 
 exports.reviews = async (req, res) => {
-  const status = req.query.status || '';
+  const filters = {
+    status: ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : '',
+    verified: ['0', '1'].includes(req.query.verified) ? req.query.verified : '',
+    q: String(req.query.q || '').trim().slice(0, 100)
+  };
   res.render('admin/reviews/index', {
-    title: 'Duyệt đánh giá', reviews: await ReviewModel.list({ status }), status
+    title: 'Duyệt đánh giá',
+    reviews: await ReviewModel.list(filters),
+    filters
   });
 };
 

@@ -1,5 +1,26 @@
 <%- include('../partials/header') %>
-<section class="auth-wrap"><div class="auth-aside"><span class="eyebrow">CHÀO MỪNG TRỞ LẠI</span><h1>Đăng nhập TechVista</h1><p>Quản lý giỏ hàng, đơn hàng, yêu thích và hồ sơ trên một tài khoản.</p><div class="demo-box"><b>Tài khoản mẫu</b><code>admin@techvista.local / 123456</code><code>customer@techvista.local / 123456</code></div></div>
-  <form class="form-card" method="post" action="/auth/dang-nhap"><h2>Thông tin đăng nhập</h2><%- include('../partials/errors', { errors }) %><label>Email<input type="email" name="email" value="<%= old.email || '' %>" autocomplete="email" required></label><label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label><button class="btn full">Đăng nhập</button><p class="form-note">Chưa có tài khoản? <a href="/auth/dang-ky">Đăng ký ngay</a></p></form>
+<section class="auth-wrap">
+  <div class="auth-aside">
+    <span class="eyebrow">CHÀO MỪNG TRỞ LẠI</span>
+    <h1>Đăng nhập TechVista</h1>
+    <p>Quản lý giỏ hàng, đơn hàng, yêu thích và hồ sơ trên một tài khoản.</p>
+    <div class="security-note">
+      <b>🛡️ Bảo vệ đăng nhập</b>
+      <span>Sau 5 lần nhập sai, tài khoản sẽ khóa tạm 15 phút và ghi nhận lịch sử truy cập.</span>
+    </div>
+    <div class="demo-box">
+      <b>Tài khoản mẫu</b>
+      <code>admin@techvista.local / 123456</code>
+      <code>customer@techvista.local / 123456</code>
+    </div>
+  </div>
+  <form class="form-card" method="post" action="/auth/dang-nhap">
+    <h2>Thông tin đăng nhập</h2>
+    <%- include('../partials/errors', { errors }) %>
+    <label>Email<input type="email" name="email" value="<%= old.email || '' %>" autocomplete="email" required></label>
+    <label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn full">Đăng nhập</button>
+    <p class="form-note">Chưa có tài khoản? <a href="/auth/dang-ky">Đăng ký ngay</a></p>
+  </form>
 </section>
 <%- include('../partials/footer') %>

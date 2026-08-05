@@ -32,6 +32,7 @@
             <summary><%= currentUser.fullName.split(' ').slice(-1)[0] %></summary>
             <div>
               <a href="/tai-khoan/ho-so">Hồ sơ</a>
+              <a href="/tai-khoan/bao-mat">Bảo mật</a>
               <a href="/don-hang">Đơn hàng</a>
               <% if (currentUser.role === 'admin') { %><a href="/admin">Quản trị</a><% } %>
               <form method="post" action="/auth/dang-xuat"><button>Đăng xuất</button></form>
