@@ -8,14 +8,29 @@ exports.store = async (req, res) => {
     req.flash('error', 'Không tìm thấy sản phẩm.');
     return res.redirect('/san-pham');
   }
+
   const errors = validationErrors(req);
   if (errors.length) {
     req.flash('error', errors.join(' '));
     return res.redirect(`/san-pham/${product.slug}#reviews`);
   }
-  await ReviewModel.upsert(
-    req.session.user.id, product.id, Number(req.body.rating), req.body.comment
+
+  const verifiedPurchase = await ReviewModel.hasCompletedPurchase(
+    req.session.user.id,
+    product.id
   );
-  req.flash('success', 'Đánh giá đã được gửi và đang chờ quản trị viên duyệt.');
+  if (!verifiedPurchase) {
+    req.flash('error', 'Chỉ khách hàng đã mua và hoàn tất đơn hàng mới được đánh giá sản phẩm này.');
+    return res.redirect(`/san-pham/${product.slug}#reviews`);
+  }
+
+  await ReviewModel.upsert(
+    req.session.user.id,
+    product.id,
+    Number(req.body.rating),
+    req.body.comment,
+    true
+  );
+  req.flash('success', 'Đánh giá mua hàng xác thực đã được gửi và đang chờ quản trị viên duyệt.');
   return res.redirect(`/san-pham/${product.slug}#reviews`);
 };

@@ -1,18 +1,85 @@
 <%- include('../partials/header') %>
 <section class="page"><div class="container">
   <nav class="breadcrumb"><a href="/">Trang chủ</a><span>›</span><a href="/san-pham?category=<%= product.category_slug %>"><%= product.category_name %></a><span>›</span><span><%= product.name %></span></nav>
+
   <div class="product-detail">
     <div class="detail-image"><img src="<%= product.image_url %>" alt="<%= product.name %>"></div>
-    <div class="detail-info"><span class="brand"><%= product.brand %> · SKU <%= product.sku %></span><h1><%= product.name %></h1><div class="rating-line large">★ <%= Number(product.average_rating || 0).toFixed(1) %> · <%= product.review_count %> đánh giá · Đã bán <%= product.sold_count %></div><p class="detail-price"><%= formatCurrency(product.price) %></p><% if(product.original_price){ %><p class="old-price"><%= formatCurrency(product.original_price) %></p><% } %><p class="lead"><%= product.short_description %></p>
-      <ul class="quick-info"><li>✓ Tồn kho: <strong><%= product.stock %></strong></li><li>✓ Bảo hành: <strong><%= product.warranty_months %> tháng</strong></li><li>✓ Giao hàng toàn quốc</li></ul>
-      <% if (currentUser) { %><div class="buy-box"><form method="post" action="/gio-hang/them"><input type="hidden" name="productId" value="<%= product.id %>"><input type="number" name="quantity" min="1" max="<%= product.stock %>" value="1"><button class="btn btn-large" <%= product.stock < 1 ? 'disabled' : '' %>><%= product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng' %></button></form><form method="post" action="/yeu-thich/<%= product.id %>/toggle"><button class="btn btn-outline btn-large"><%= wishlistIds.includes(Number(product.id)) ? 'Bỏ yêu thích' : 'Thêm yêu thích' %></button></form></div><% } else { %><a class="btn btn-large" href="/auth/dang-nhap">Đăng nhập để mua hàng</a><% } %>
+    <div class="detail-info">
+      <span class="brand"><%= product.brand %> · SKU <%= product.sku %></span>
+      <h1><%= product.name %></h1>
+      <div class="rating-line large">★ <%= Number(product.average_rating || 0).toFixed(1) %> · <%= product.review_count %> đánh giá · Đã bán <%= product.sold_count %></div>
+      <p class="detail-price"><%= formatCurrency(product.price) %></p>
+      <% if(product.original_price){ %>
+        <p class="old-price"><%= formatCurrency(product.original_price) %></p>
+        <% if (Number(product.discount_percent || 0) > 0) { %><span class="discount-inline">Tiết kiệm <%= product.discount_percent %>%</span><% } %>
+      <% } %>
+      <p class="lead"><%= product.short_description %></p>
+      <ul class="quick-info">
+        <li>✓ Tồn kho: <strong><%= product.stock %></strong></li>
+        <li>✓ Bảo hành: <strong><%= product.warranty_months %> tháng</strong></li>
+        <li>✓ Giao hàng toàn quốc</li>
+      </ul>
+      <% if (currentUser) { %>
+        <div class="buy-box">
+          <form method="post" action="/gio-hang/them">
+            <input type="hidden" name="productId" value="<%= product.id %>">
+            <input type="number" name="quantity" min="1" max="<%= product.stock %>" value="1">
+            <button class="btn btn-large" <%= product.stock < 1 ? 'disabled' : '' %>><%= product.stock > 0 ? 'Thêm vào giỏ' : 'Hết hàng' %></button>
+          </form>
+          <form method="post" action="/yeu-thich/<%= product.id %>/toggle">
+            <button class="btn btn-outline btn-large"><%= wishlistIds.includes(Number(product.id)) ? 'Bỏ yêu thích' : 'Thêm yêu thích' %></button>
+          </form>
+        </div>
+      <% } else { %>
+        <a class="btn btn-large" href="/auth/dang-nhap">Đăng nhập để mua hàng</a>
+      <% } %>
     </div>
   </div>
-  <div class="detail-tabs"><section class="panel"><h2>Mô tả sản phẩm</h2><p><%= product.description %></p><p><b>Từ khóa:</b> <%= product.tags || '-' %></p></section><section class="panel spec"><h2>Thông số kỹ thuật</h2><pre><%= product.specifications %></pre></section></div>
-  <section id="reviews" class="panel reviews-section"><div class="section-title"><h2>Đánh giá khách hàng</h2><span class="rating-summary">★ <%= Number(product.average_rating || 0).toFixed(1) %>/5</span></div>
-    <% if (currentUser) { %><form class="review-form" method="post" action="/danh-gia/<%= product.id %>"><label>Điểm đánh giá<select name="rating"><option value="5">5 - Rất tốt</option><option value="4">4 - Tốt</option><option value="3">3 - Bình thường</option><option value="2">2 - Chưa tốt</option><option value="1">1 - Không hài lòng</option></select></label><label>Nội dung<textarea name="comment" minlength="10" maxlength="1000" required placeholder="Chia sẻ trải nghiệm của bạn..."></textarea></label><button class="btn">Gửi đánh giá</button><small>Đánh giá sẽ hiển thị sau khi được duyệt.</small></form><% } else { %><p><a href="/auth/dang-nhap">Đăng nhập</a> để gửi đánh giá.</p><% } %>
-    <div class="review-list"><% if (!reviews.length) { %><p class="muted">Chưa có đánh giá được duyệt.</p><% } %><% reviews.forEach((review) => { %><article><div><strong><%= review.full_name %></strong><span class="stars"><%= '★'.repeat(review.rating) %><%= '☆'.repeat(5-review.rating) %></span></div><p><%= review.comment %></p><small><%= formatDateTime(review.created_at) %></small></article><% }) %></div>
+
+  <div class="detail-tabs">
+    <section class="panel"><h2>Mô tả sản phẩm</h2><p><%= product.description %></p><p><b>Từ khóa:</b> <%= product.tags || '-' %></p></section>
+    <section class="panel spec"><h2>Thông số kỹ thuật</h2><pre><%= product.specifications %></pre></section>
+  </div>
+
+  <section id="reviews" class="panel reviews-section">
+    <div class="section-title"><h2>Đánh giá khách hàng</h2><span class="rating-summary">★ <%= Number(ratingSummary.average || 0).toFixed(1) %>/5</span></div>
+
+    <div class="rating-overview">
+      <div class="rating-score"><strong><%= Number(ratingSummary.average || 0).toFixed(1) %></strong><span>trên 5</span><small><%= ratingSummary.total %> đánh giá đã duyệt</small></div>
+      <div class="rating-bars">
+        <% ratingSummary.rows.forEach((row) => { %>
+          <div class="rating-bar-row"><span><%= row.rating %> ★</span><div class="rating-bar"><i style="width:<%= row.percent %>%"></i></div><small><%= row.count %></small></div>
+        <% }) %>
+      </div>
+    </div>
+
+    <% if (currentUser && canReview) { %>
+      <form class="review-form" method="post" action="/danh-gia/<%= product.id %>">
+        <div class="verified-note">✓ Bạn đã mua sản phẩm này. Đánh giá sẽ được gắn nhãn mua hàng xác thực.</div>
+        <label>Điểm đánh giá<select name="rating"><option value="5">5 - Rất tốt</option><option value="4">4 - Tốt</option><option value="3">3 - Bình thường</option><option value="2">2 - Chưa tốt</option><option value="1">1 - Không hài lòng</option></select></label>
+        <label>Nội dung<textarea name="comment" minlength="10" maxlength="1000" required placeholder="Chia sẻ trải nghiệm của bạn..."></textarea></label>
+        <button class="btn">Gửi đánh giá</button><small>Đánh giá sẽ hiển thị sau khi được duyệt.</small>
+      </form>
+    <% } else if (currentUser) { %>
+      <div class="review-lock">Bạn cần có đơn hàng hoàn thành chứa sản phẩm này trước khi gửi đánh giá.</div>
+    <% } else { %>
+      <p><a href="/auth/dang-nhap">Đăng nhập</a> để kiểm tra quyền đánh giá sản phẩm.</p>
+    <% } %>
+
+    <div class="review-list">
+      <% if (!reviews.length) { %><p class="muted">Chưa có đánh giá được duyệt.</p><% } %>
+      <% reviews.forEach((review) => { %>
+        <article>
+          <div><strong><%= review.full_name %></strong><span class="stars"><%= '★'.repeat(review.rating) %><%= '☆'.repeat(5-review.rating) %></span></div>
+          <% if (review.verified_purchase) { %><span class="verified-badge">✓ Đã mua hàng</span><% } %>
+          <p><%= review.comment %></p><small><%= formatDateTime(review.created_at) %></small>
+        </article>
+      <% }) %>
+    </div>
   </section>
-  <% if (related.length) { %><section class="section"><div class="section-title"><h2>Sản phẩm liên quan</h2></div><div class="product-grid"><% related.forEach((item) => { %><%- include('../partials/product-card', { product: item, wishlistIds }) %><% }) %></div></section><% } %>
+
+  <% if (related.length) { %>
+    <section class="section"><div class="section-title"><h2>Sản phẩm liên quan</h2></div><div class="product-grid"><% related.forEach((item) => { %><%- include('../partials/product-card', { product: item, wishlistIds }) %><% }) %></div></section>
+  <% } %>
 </div></section>
 <%- include('../partials/footer') %>
