@@ -8,12 +8,7 @@ const registerRules = [
   body('fullName').trim().isLength({ min: 2, max: 100 }).withMessage('Họ tên phải từ 2 đến 100 ký tự.'),
   body('email').trim().isEmail().withMessage('Email không đúng định dạng.').normalizeEmail(),
   body('phone').optional({ checkFalsy: true }).matches(/^0\d{9}$/).withMessage('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.'),
-  body('password')
-    .isLength({ min: 8, max: 72 }).withMessage('Mật khẩu phải từ 8 đến 72 ký tự.')
-    .matches(/[a-z]/).withMessage('Mật khẩu phải có ít nhất một chữ thường.')
-    .matches(/[A-Z]/).withMessage('Mật khẩu phải có ít nhất một chữ hoa.')
-    .matches(/\d/).withMessage('Mật khẩu phải có ít nhất một chữ số.')
-    .not().matches(/\s/).withMessage('Mật khẩu không được chứa khoảng trắng.'),
+  body('password').isLength({ min: 6, max: 72 }).withMessage('Mật khẩu phải có ít nhất 6 ký tự.'),
   body('confirmPassword').custom((value, { req }) => value === req.body.password)
     .withMessage('Mật khẩu xác nhận không khớp.')
 ];
@@ -32,12 +27,7 @@ const profileRules = [
 
 const passwordRules = [
   body('currentPassword').notEmpty().withMessage('Vui lòng nhập mật khẩu hiện tại.'),
-  body('newPassword')
-    .isLength({ min: 8, max: 72 }).withMessage('Mật khẩu mới phải từ 8 đến 72 ký tự.')
-    .matches(/[a-z]/).withMessage('Mật khẩu mới phải có ít nhất một chữ thường.')
-    .matches(/[A-Z]/).withMessage('Mật khẩu mới phải có ít nhất một chữ hoa.')
-    .matches(/\d/).withMessage('Mật khẩu mới phải có ít nhất một chữ số.')
-    .not().matches(/\s/).withMessage('Mật khẩu mới không được chứa khoảng trắng.'),
+  body('newPassword').isLength({ min: 6, max: 72 }).withMessage('Mật khẩu mới phải có ít nhất 6 ký tự.'),
   body('confirmPassword').custom((value, { req }) => value === req.body.newPassword)
     .withMessage('Xác nhận mật khẩu mới không khớp.')
 ];
