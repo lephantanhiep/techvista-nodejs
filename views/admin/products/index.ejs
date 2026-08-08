@@ -1,4 +1,54 @@
 <%- include('../partials/top') %>
-<div class="toolbar"><form method="get"><input name="q" value="<%= filters.q %>" placeholder="Tên, SKU, thương hiệu"><select name="sort"><option value="newest">Mới nhất</option><option value="price_asc" <%= filters.sort==='price_asc'?'selected':'' %>>Giá tăng</option><option value="price_desc" <%= filters.sort==='price_desc'?'selected':'' %>>Giá giảm</option><option value="stock_asc" <%= filters.sort==='stock_asc'?'selected':'' %>>Tồn kho thấp</option></select><button class="btn">Tìm</button></form><a class="btn" href="/admin/san-pham/them">+ Thêm sản phẩm</a></div>
-<div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody><% products.forEach((product)=>{ %><tr><td><div class="table-product"><img src="<%= product.image_url %>" alt=""><div><b><%= product.name %></b><small><%= product.sku %> · <%= product.brand %></small></div></div></td><td><%= product.category_name %></td><td><b><%= formatCurrency(product.price) %></b><% if(product.original_price){ %><small class="old-price"><%= formatCurrency(product.original_price) %></small><% } %></td><td><span class="stock-level <%= product.stock <= 5 ? 'critical':'' %>"><%= product.stock %></span></td><td><span class="badge <%= product.status %>"><%= statusLabel[product.status] %></span><% if(product.featured){ %><small>★ Nổi bật</small><% } %></td><td><div class="actions"><a class="btn btn-outline btn-small" href="/admin/san-pham/<%= product.id %>/sua">Sửa</a><form method="post" action="/admin/san-pham/<%= product.id %>?_method=DELETE" data-confirm="Xóa sản phẩm này?"><button class="btn danger btn-small">Xóa</button></form></div></td></tr><% }) %></tbody></table></div>
+<div class="toolbar product-admin-toolbar">
+  <form method="get" class="admin-filter-grid">
+    <input name="q" value="<%= filters.q %>" placeholder="Tên, SKU, thương hiệu">
+    <select name="category">
+      <option value="">Tất cả danh mục</option>
+      <% categories.forEach((category) => { %>
+        <option value="<%= category.slug %>" <%= filters.category === category.slug ? 'selected' : '' %>><%= category.name %></option>
+      <% }) %>
+    </select>
+    <select name="status">
+      <option value="">Mọi trạng thái</option>
+      <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Hoạt động</option>
+      <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Tạm ẩn</option>
+    </select>
+    <select name="stockStatus">
+      <option value="">Mọi mức tồn kho</option>
+      <option value="in_stock" <%= filters.stockStatus === 'in_stock' ? 'selected' : '' %>>Còn trên 5</option>
+      <option value="low_stock" <%= filters.stockStatus === 'low_stock' ? 'selected' : '' %>>Sắp hết (1–5)</option>
+      <option value="out_of_stock" <%= filters.stockStatus === 'out_of_stock' ? 'selected' : '' %>>Hết hàng</option>
+    </select>
+    <select name="sort">
+      <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>>Mới nhất</option>
+      <option value="rating_desc" <%= filters.sort === 'rating_desc' ? 'selected' : '' %>>Đánh giá cao</option>
+      <option value="discount_desc" <%= filters.sort === 'discount_desc' ? 'selected' : '' %>>Giảm giá nhiều</option>
+      <option value="price_asc" <%= filters.sort === 'price_asc' ? 'selected' : '' %>>Giá tăng</option>
+      <option value="price_desc" <%= filters.sort === 'price_desc' ? 'selected' : '' %>>Giá giảm</option>
+      <option value="stock_asc" <%= filters.sort === 'stock_asc' ? 'selected' : '' %>>Tồn kho thấp</option>
+    </select>
+    <label class="filter-check"><input type="checkbox" name="onSale" value="1" <%= filters.onSale ? 'checked' : '' %>> Đang giảm giá</label>
+    <button class="btn">Lọc</button>
+    <a class="btn btn-outline" href="/admin/san-pham">Xóa lọc</a>
+  </form>
+  <a class="btn" href="/admin/san-pham/them">+ Thêm sản phẩm</a>
+</div>
+
+<div class="table-wrap"><table>
+  <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá</th><th>Đánh giá</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+  <tbody>
+    <% products.forEach((product)=>{ %>
+      <tr>
+        <td><div class="table-product"><img src="<%= product.image_url %>" alt=""><div><b><%= product.name %></b><small><%= product.sku %> · <%= product.brand %></small></div></div></td>
+        <td><%= product.category_name %></td>
+        <td><b><%= formatCurrency(product.price) %></b><% if(product.original_price){ %><small class="old-price"><%= formatCurrency(product.original_price) %></small><% } %><% if(Number(product.discount_percent || 0)>0){ %><small class="discount-text">-<%= product.discount_percent %>%</small><% } %></td>
+        <td>★ <%= Number(product.average_rating || 0).toFixed(1) %><small><%= product.review_count || 0 %> lượt</small></td>
+        <td><span class="stock-level <%= product.stock <= 5 ? 'critical':'' %>"><%= product.stock %></span></td>
+        <td><span class="badge <%= product.status %>"><%= statusLabel[product.status] %></span><% if(product.featured){ %><small>★ Nổi bật</small><% } %></td>
+        <td><div class="actions"><a class="btn btn-outline btn-small" href="/admin/san-pham/<%= product.id %>/sua">Sửa</a><form method="post" action="/admin/san-pham/<%= product.id %>?_method=DELETE" data-confirm="Xóa sản phẩm này?"><button class="btn danger btn-small">Xóa</button></form></div></td>
+      </tr>
+    <% }) %>
+    <% if (!products.length) { %><tr><td colspan="7"><div class="empty"><h3>Không có sản phẩm phù hợp bộ lọc.</h3></div></td></tr><% } %>
+  </tbody>
+</table></div>
 <%- include('../partials/bottom') %>
