@@ -1,5 +1,6 @@
 const { pool } = require('../config/database');
 const CartModel = require('./CartModel');
+const CouponModel = require('./CouponModel');
 const {
   generateOrderCode,
   calculateShippingFee,
@@ -77,17 +78,15 @@ class OrderModel {
       );
       let coupon = null;
       if (checkoutData.couponCode) {
-        const [couponRows] = await connection.execute(`
-          SELECT * FROM coupons
-          WHERE UPPER(code) = UPPER(?)
-            AND status = 'active'
-            AND NOW() BETWEEN start_at AND end_at
-            AND (usage_limit IS NULL OR used_count < usage_limit)
-          LIMIT 1
-          FOR UPDATE
-        `, [checkoutData.couponCode]);
-        coupon = couponRows[0] || null;
-        if (!coupon) throw new Error('Mã giảm giá không hợp lệ hoặc đã hết hạn.');
+        coupon = await CouponModel.findValidByCode(
+          checkoutData.couponCode,
+          userId,
+          connection,
+          true
+        );
+        if (!coupon) {
+          throw new Error('Mã giảm giá không hợp lệ, đã hết hạn hoặc đã vượt giới hạn của tài khoản.');
+        }
         if (subtotal < Number(coupon.min_order_amount || 0)) {
           throw new Error(`Đơn hàng phải đạt tối thiểu ${Number(coupon.min_order_amount).toLocaleString('vi-VN')} đồng để dùng mã này.`);
         }
@@ -134,6 +133,11 @@ class OrderModel {
           'UPDATE coupons SET used_count = used_count + 1 WHERE id = ?',
           [coupon.id]
         );
+        await CouponModel.recordUsage(connection, {
+          couponId: coupon.id,
+          userId,
+          orderId: orderResult.insertId
+        });
       }
 
       await OrderModel.recordStatusHistory(connection, {
@@ -293,6 +297,7 @@ class OrderModel {
             'UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE id = ?',
             [order.coupon_id]
           );
+          await CouponModel.cancelUsage(connection, order.id);
         }
       }
 
@@ -368,6 +373,7 @@ class OrderModel {
           'UPDATE coupons SET used_count = GREATEST(0, used_count - 1) WHERE id = ?',
           [order.coupon_id]
         );
+        await CouponModel.cancelUsage(connection, order.id);
       }
 
       await connection.execute(`

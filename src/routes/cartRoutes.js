@@ -5,6 +5,7 @@ const router = express.Router();
 router.use(requireAuth);
 router.get('/', controller.index);
 router.post('/them', controller.add);
+router.delete('/xoa-tat-ca', controller.clear);
 router.put('/:itemId', controller.update);
 router.delete('/:itemId', controller.remove);
 module.exports = router;

@@ -114,6 +114,8 @@ const couponRules = [
   body('discountType').isIn(['percent', 'fixed']).withMessage('Loại giảm giá không hợp lệ.'),
   body('discountValue').isFloat({ min: 1 }).withMessage('Giá trị giảm phải lớn hơn 0.'),
   body('minOrderAmount').optional({ checkFalsy: true }).isFloat({ min: 0 }).withMessage('Đơn tối thiểu không hợp lệ.'),
+  body('usageLimit').optional({ checkFalsy: true }).isInt({ min: 1 }).withMessage('Giới hạn toàn hệ thống phải là số nguyên dương.'),
+  body('perUserLimit').optional({ checkFalsy: true }).isInt({ min: 1 }).withMessage('Giới hạn mỗi khách phải là số nguyên dương.'),
   body('startAt').isISO8601().withMessage('Ngày bắt đầu không hợp lệ.'),
   body('endAt').isISO8601().withMessage('Ngày kết thúc không hợp lệ.')
 ];

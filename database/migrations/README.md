@@ -36,3 +36,16 @@ SOURCE database/migrations/003_nam_account_security.sql;
 ```
 
 Hoặc import trực tiếp bằng phpMyAdmin.
+
+
+## 004_minh_cart_wishlist_coupon.sql
+
+Phần của Hồ Nhật Minh: đồng bộ giỏ hàng, chuyển yêu thích vào giỏ, thêm giới hạn coupon theo từng khách và bảng `coupon_usages`.
+
+Chạy sau migration 001, 002 và 003:
+
+```sql
+SOURCE database/migrations/004_minh_cart_wishlist_coupon.sql;
+```
+
+Hoặc import trực tiếp bằng phpMyAdmin.

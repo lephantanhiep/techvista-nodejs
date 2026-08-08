@@ -1,3 +1,27 @@
 <%- include('../partials/top') %>
-<div class="toolbar"><p class="muted">Mã giảm giá được kiểm tra theo thời gian, giới hạn lượt dùng và giá trị đơn tối thiểu.</p><a class="btn" href="/admin/ma-giam-gia/them">+ Tạo mã</a></div><div class="table-wrap"><table><thead><tr><th>Mã</th><th>Chương trình</th><th>Mức giảm</th><th>Điều kiện</th><th>Thời hạn</th><th>Sử dụng</th><th>Thao tác</th></tr></thead><tbody><% coupons.forEach((coupon)=>{ %><tr><td><code class="coupon-code"><%= coupon.code %></code><small><span class="badge <%= coupon.status %>"><%= statusLabel[coupon.status] %></span></small></td><td><b><%= coupon.name %></b></td><td><%= coupon.discount_type==='percent' ? `${Number(coupon.discount_value)}%` : formatCurrency(coupon.discount_value) %><% if(coupon.max_discount_amount){ %><small>Tối đa <%= formatCurrency(coupon.max_discount_amount) %></small><% } %></td><td>Đơn từ <%= formatCurrency(coupon.min_order_amount) %></td><td><%= formatDateTime(coupon.start_at) %><small>đến <%= formatDateTime(coupon.end_at) %></small></td><td><%= coupon.used_count %>/<%= coupon.usage_limit || '∞' %></td><td><div class="actions"><a class="btn btn-outline btn-small" href="/admin/ma-giam-gia/<%= coupon.id %>/sua">Sửa</a><form method="post" action="/admin/ma-giam-gia/<%= coupon.id %>?_method=DELETE" data-confirm="Xóa mã giảm giá?"><button class="btn danger btn-small">Xóa</button></form></div></td></tr><% }) %></tbody></table></div>
+<div class="toolbar">
+  <p class="muted">Mã giảm giá được kiểm tra theo thời gian, tổng lượt dùng, giá trị đơn tối thiểu và giới hạn riêng của từng khách.</p>
+  <a class="btn" href="/admin/ma-giam-gia/them">+ Tạo mã</a>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Mã</th><th>Chương trình</th><th>Mức giảm</th><th>Điều kiện</th><th>Thời hạn</th><th>Sử dụng</th><th>Thao tác</th></tr></thead>
+    <tbody>
+      <% coupons.forEach((coupon) => { %>
+        <tr>
+          <td><code class="coupon-code"><%= coupon.code %></code><small><span class="badge <%= coupon.status %>"><%= statusLabel[coupon.status] %></span></small></td>
+          <td><b><%= coupon.name %></b><small><%= coupon.unique_user_count || 0 %> khách đã dùng</small></td>
+          <td><%= coupon.discount_type === 'percent' ? `${Number(coupon.discount_value)}%` : formatCurrency(coupon.discount_value) %><% if (coupon.max_discount_amount) { %><small>Tối đa <%= formatCurrency(coupon.max_discount_amount) %></small><% } %></td>
+          <td>
+            Đơn từ <%= formatCurrency(coupon.min_order_amount) %>
+            <small>Mỗi khách: <%= coupon.per_user_limit || 'Không giới hạn' %> lượt</small>
+          </td>
+          <td><%= formatDateTime(coupon.start_at) %><small>đến <%= formatDateTime(coupon.end_at) %></small></td>
+          <td><%= coupon.used_count %>/<%= coupon.usage_limit || '∞' %><small>Theo lịch sử: <%= coupon.tracked_used_count || 0 %></small></td>
+          <td><div class="actions"><a class="btn btn-outline btn-small" href="/admin/ma-giam-gia/<%= coupon.id %>/sua">Sửa</a><form method="post" action="/admin/ma-giam-gia/<%= coupon.id %>?_method=DELETE" data-confirm="Xóa mã giảm giá?"><button class="btn danger btn-small">Xóa</button></form></div></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
 <%- include('../partials/bottom') %>

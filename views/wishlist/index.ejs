@@ -1,3 +1,27 @@
 <%- include('../partials/header') %>
-<section class="page"><div class="container"><div class="section-title"><div><span class="eyebrow">CÁ NHÂN HÓA</span><h1>Sản phẩm yêu thích</h1><p>Lưu lại sản phẩm để xem và mua sau.</p></div><a class="btn" href="/san-pham">Khám phá thêm</a></div><% if(products.length){ %><div class="product-grid"><% products.forEach((product) => { %><%- include('../partials/product-card', { product, wishlistIds }) %><% }) %></div><% } else { %><div class="empty"><div class="empty-icon">♡</div><h2>Chưa có sản phẩm yêu thích</h2><p>Nhấn biểu tượng trái tim trên thẻ sản phẩm để lưu lại.</p></div><% } %></div></section>
+<section class="page">
+  <div class="container">
+    <div class="section-title">
+      <div><span class="eyebrow">CÁ NHÂN HÓA</span><h1>Sản phẩm yêu thích</h1><p>Lưu lại sản phẩm để theo dõi hoặc chuyển nhanh vào giỏ hàng.</p></div>
+      <div class="actions">
+        <% if (products.length) { %>
+          <form method="post" action="/yeu-thich/chuyen-tat-ca-vao-gio" data-confirm="Chuyển toàn bộ sản phẩm còn hàng vào giỏ?">
+            <button class="btn">Chuyển tất cả vào giỏ</button>
+          </form>
+        <% } %>
+        <a class="btn btn-outline" href="/san-pham">Khám phá thêm</a>
+      </div>
+    </div>
+    <% if (products.length) { %>
+      <div class="wishlist-note">Sản phẩm hết hàng hoặc giỏ đã đạt tồn kho sẽ được giữ lại trong danh sách yêu thích.</div>
+      <div class="product-grid">
+        <% products.forEach((product) => { %>
+          <%- include('../partials/product-card', { product, wishlistIds, wishlistMoveMode: true }) %>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="empty"><div class="empty-icon">♡</div><h2>Chưa có sản phẩm yêu thích</h2><p>Nhấn biểu tượng trái tim trên thẻ sản phẩm để lưu lại.</p></div>
+    <% } %>
+  </div>
+</section>
 <%- include('../partials/footer') %>

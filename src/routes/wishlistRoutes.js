@@ -4,5 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const router = express.Router();
 router.use(requireAuth);
 router.get('/', controller.index);
+router.post('/chuyen-tat-ca-vao-gio', controller.moveAllToCart);
+router.post('/:productId/chuyen-vao-gio', controller.moveToCart);
 router.post('/:productId/toggle', controller.toggle);
 module.exports = router;

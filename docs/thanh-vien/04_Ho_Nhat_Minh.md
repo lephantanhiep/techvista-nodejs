@@ -2,57 +2,89 @@
 
 ## Vai trò
 
-Phụ trách **giỏ hàng, sản phẩm yêu thích, kiểm tra tồn kho, mã giảm giá và tính toán giá trị thanh toán**.
+Phụ trách **giỏ hàng, sản phẩm yêu thích, đồng bộ tồn kho, mã giảm giá theo từng khách hàng và tính toán giá trị thanh toán**.
 
-## File cần đọc và review
+## Chức năng đã thực hiện
 
-- `src/models/CartModel.js`, `WishlistModel.js`, `CouponModel.js`
-- `src/controllers/cartController.js`, `wishlistController.js`
-- `src/routes/cartRoutes.js`, `wishlistRoutes.js`
-- `src/utils/helpers.js`: phí giao hàng và giảm giá.
-- `views/cart/`, `views/wishlist/`, phần coupon trong `views/orders/checkout.ejs`.
-- Bảng `carts`, `cart_items`, `wishlists`, `coupons`.
+### 1. Đồng bộ giỏ hàng với tồn kho
 
-## Luồng giỏ hàng
+- Khi mở trang giỏ, hệ thống khóa và kiểm tra lại từng sản phẩm.
+- Sản phẩm hết hàng hoặc ngừng bán được tự động loại khỏi giỏ.
+- Nếu số lượng trong giỏ lớn hơn tồn kho mới, hệ thống hạ về mức tồn kho thực tế.
+- Khách hàng nhận thông báo rõ sản phẩm nào bị xóa hoặc điều chỉnh.
 
-1. Mỗi user có tối đa một cart.
-2. Khi thêm sản phẩm, model kiểm tra trạng thái và khóa dòng sản phẩm.
-3. Nếu sản phẩm đã có, hệ thống cộng số lượng; nếu chưa có thì insert.
-4. Không cho số lượng vượt quá stock.
-5. Cart summary dùng `SUM(quantity)` và `SUM(quantity * price)`.
+### 2. Quản lý giỏ hàng
 
-## Luồng mã giảm giá
+- Thêm sản phẩm bằng transaction và khóa dòng sản phẩm.
+- Cập nhật số lượng, kiểm tra quyền sở hữu item và tồn kho.
+- Xóa từng sản phẩm hoặc xóa toàn bộ giỏ.
+- Hiển thị phí giao hàng dự kiến và thanh tiến độ miễn phí vận chuyển.
 
-- Coupon phải active, còn hạn và chưa vượt usage limit.
-- Đơn hàng phải đạt `min_order_amount`.
-- Loại percent có thể bị giới hạn bởi `max_discount_amount`.
-- Discount không thể lớn hơn subtotal.
-- Phí giao hàng bằng 0 khi giá trị sau giảm từ 10 triệu.
+### 3. Chuyển sản phẩm yêu thích vào giỏ
+
+- Chuyển từng sản phẩm yêu thích vào giỏ.
+- Chuyển toàn bộ sản phẩm còn hàng bằng một transaction.
+- Chỉ xóa khỏi yêu thích khi thêm giỏ thành công.
+- Sản phẩm hết hàng hoặc giỏ đã đạt tồn kho vẫn được giữ lại.
+
+### 4. Coupon cá nhân hóa
+
+- Hiển thị các coupon đang hoạt động ngay tại trang giỏ.
+- Cho biết mã đã đủ điều kiện hay cần mua thêm bao nhiêu tiền.
+- Bổ sung `per_user_limit` để giới hạn số lần dùng của từng khách.
+- Tạo bảng `coupon_usages` ghi coupon, khách hàng, đơn hàng và trạng thái sử dụng.
+- Khi hủy đơn, hệ thống trả lại lượt coupon cho khách.
+- Admin cấu hình giới hạn toàn hệ thống và giới hạn mỗi khách.
+
+## File phụ trách
+
+- `src/models/CartModel.js`
+- `src/models/WishlistModel.js`
+- `src/models/CouponModel.js`
+- `src/controllers/cartController.js`
+- `src/controllers/wishlistController.js`
+- Phần coupon trong `src/controllers/orderController.js`
+- Phần coupon trong `src/models/OrderModel.js`
+- `src/routes/cartRoutes.js`
+- `src/routes/wishlistRoutes.js`
+- `views/cart/index.ejs`
+- `views/wishlist/index.ejs`
+- `views/admin/coupons/`
+- Phần coupon trong `views/orders/checkout.ejs`
+- `database/migrations/004_minh_cart_wishlist_coupon.sql`
+
+## Database
+
+- `carts`, `cart_items`, `wishlists`, `coupons`.
+- Cột mới: `coupons.per_user_limit`.
+- Bảng mới: `coupon_usages`.
 
 ## Cách kiểm tra
 
-1. Thêm cùng một sản phẩm hai lần.
-2. Nhập số lượng vượt tồn kho.
-3. Cập nhật số lượng và xóa item.
-4. Thêm/xóa yêu thích từ thẻ và trang chi tiết.
-5. Thử TECH10 với đơn dưới và trên 5 triệu.
-6. Thử mã không tồn tại hoặc hết hạn.
-7. Kiểm tra phí giao hàng quanh mốc 10 triệu.
+1. Giảm tồn kho sản phẩm thấp hơn số lượng trong giỏ rồi mở lại `/gio-hang`.
+2. Chuyển một sản phẩm từ yêu thích vào giỏ.
+3. Chuyển toàn bộ danh sách yêu thích.
+4. Kiểm tra sản phẩm hết hàng vẫn còn trong yêu thích.
+5. Xóa toàn bộ giỏ hàng.
+6. Dùng coupon đủ điều kiện từ trang giỏ.
+7. Đặt hai đơn bằng coupon có giới hạn mỗi khách là 1.
+8. Hủy đơn đầu rồi kiểm tra coupon dùng lại được.
+9. Admin sửa giới hạn mỗi khách trong trang quản lý mã giảm giá.
 
-## Gợi ý branch và commit
+## Branch và commit
 
-- Branch: `feature/cart-wishlist-coupon`
-- Commit: `feat: implement cart, wishlist and coupon calculation`
-- Commit bổ sung: `fix: validate stock and discount boundaries`
+- Branch: `feature/minh-cart-wishlist-coupon`
+- Commit chính: `feat: add cart synchronization and per-user coupon limits`
+- Commit bổ sung: `feat: move wishlist items to cart with transaction`
 
-## Câu hỏi review có thể gặp
+## Câu hỏi review
 
-- Vì sao cần carts và cart_items?
-- Unique key trong cart_items dùng để làm gì?
-- Hệ thống xử lý khi hai người cùng mua sản phẩm ít tồn kho thế nào?
-- Phần trăm giảm giá và giảm cố định khác nhau ra sao?
-- Vì sao vẫn phải kiểm tra tồn kho ở checkout dù đã kiểm tra lúc thêm giỏ?
+- Vì sao phải kiểm tra tồn kho lại khi mở giỏ và khi checkout?
+- Vì sao chuyển yêu thích vào giỏ cần transaction?
+- `usage_limit` khác `per_user_limit` thế nào?
+- Bảng `coupon_usages` giải quyết vấn đề gì?
+- Vì sao đơn hủy phải trả lại lượt coupon?
 
 ## Phần trình bày video
 
-Demo giỏ hàng, lỗi vượt tồn kho, yêu thích, áp dụng ba mã giảm giá và giải thích công thức tổng tiền.
+Demo đồng bộ tồn kho, chuyển yêu thích vào giỏ, coupon phù hợp, giới hạn mỗi khách và thao tác hủy đơn trả lượt coupon.

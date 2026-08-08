@@ -1,8 +1,87 @@
 <%- include('../partials/header') %>
-<section class="page"><div class="container"><div class="page-heading"><span class="eyebrow">MUA SẮM</span><h1>Giỏ hàng của bạn</h1></div>
-  <% if (!items.length) { %><div class="empty"><div class="empty-icon">🛒</div><h2>Giỏ hàng đang trống</h2><p>Khám phá các sản phẩm công nghệ tại TechVista.</p><a class="btn" href="/san-pham">Tiếp tục mua sắm</a></div><% } else { %>
-  <div class="cart-layout"><div><% items.forEach((item) => { %><article class="cart-item"><img src="<%= item.image_url %>" alt="<%= item.name %>"><div><a href="/san-pham/<%= item.slug %>"><strong><%= item.name %></strong></a><small>SKU: <%= item.sku %> · Còn <%= item.stock %></small><p class="price"><%= formatCurrency(item.price) %></p></div><form class="quantity-form" method="post" action="/gio-hang/<%= item.cart_item_id %>?_method=PUT"><label>Số lượng<input type="number" name="quantity" min="1" max="<%= item.stock %>" value="<%= item.quantity %>"></label><button class="btn btn-small">Cập nhật</button></form><div class="cart-item-total"><strong><%= formatCurrency(item.subtotal) %></strong><form method="post" action="/gio-hang/<%= item.cart_item_id %>?_method=DELETE" data-confirm="Xóa sản phẩm này khỏi giỏ hàng?"><button class="link-danger">Xóa</button></form></div></article><% }) %></div>
-    <aside class="summary"><h2>Tóm tắt đơn hàng</h2><div><span>Số lượng</span><b><%= summary.totalQuantity %> sản phẩm</b></div><div><span>Tạm tính</span><b><%= formatCurrency(summary.subtotal) %></b></div><div><span>Phí giao hàng</span><span>Tính ở bước thanh toán</span></div><hr><div class="grand"><span>Dự kiến</span><b><%= formatCurrency(summary.subtotal) %></b></div><a class="btn full" href="/don-hang/thanh-toan">Tiến hành thanh toán</a><a class="btn btn-outline full" href="/san-pham">Mua thêm sản phẩm</a></aside>
-  </div><% } %>
-</div></section>
+<section class="page">
+  <div class="container">
+    <div class="page-heading cart-heading">
+      <div><span class="eyebrow">MUA SẮM</span><h1>Giỏ hàng của bạn</h1></div>
+      <% if (items.length) { %>
+        <form method="post" action="/gio-hang/xoa-tat-ca?_method=DELETE" data-confirm="Xóa toàn bộ sản phẩm trong giỏ hàng?">
+          <button class="btn danger btn-small">Xóa toàn bộ</button>
+        </form>
+      <% } %>
+    </div>
+
+    <% if (!items.length) { %>
+      <div class="empty"><div class="empty-icon">🛒</div><h2>Giỏ hàng đang trống</h2><p>Khám phá các sản phẩm công nghệ tại TechVista.</p><a class="btn" href="/san-pham">Tiếp tục mua sắm</a></div>
+    <% } else { %>
+      <div class="cart-layout">
+        <div>
+          <% items.forEach((item) => { %>
+            <article class="cart-item">
+              <img src="<%= item.image_url %>" alt="<%= item.name %>">
+              <div>
+                <a href="/san-pham/<%= item.slug %>"><strong><%= item.name %></strong></a>
+                <small>SKU: <%= item.sku %> · Còn <%= item.stock %></small>
+                <p class="price"><%= formatCurrency(item.price) %></p>
+              </div>
+              <form class="quantity-form" method="post" action="/gio-hang/<%= item.cart_item_id %>?_method=PUT">
+                <label>Số lượng<input type="number" name="quantity" min="1" max="<%= item.stock %>" value="<%= item.quantity %>"></label>
+                <button class="btn btn-small">Cập nhật</button>
+              </form>
+              <div class="cart-item-total">
+                <strong><%= formatCurrency(item.subtotal) %></strong>
+                <form method="post" action="/gio-hang/<%= item.cart_item_id %>?_method=DELETE" data-confirm="Xóa sản phẩm này khỏi giỏ hàng?"><button class="link-danger">Xóa</button></form>
+              </div>
+            </article>
+          <% }) %>
+
+          <% if (availableCoupons.length) { %>
+            <section class="cart-coupon-section">
+              <div class="section-title compact"><div><span class="eyebrow">ƯU ĐÃI</span><h2>Mã giảm giá phù hợp</h2><p>Hệ thống tự kiểm tra điều kiện đơn hàng và số lượt còn lại của tài khoản.</p></div></div>
+              <div class="coupon-grid">
+                <% availableCoupons.forEach((coupon) => { %>
+                  <article class="coupon-ticket <%= coupon.is_eligible ? 'eligible' : 'locked' %>">
+                    <div><code><%= coupon.code %></code><b><%= coupon.name %></b></div>
+                    <p>
+                      <% if (coupon.discount_type === 'percent') { %>
+                        Giảm <%= Number(coupon.discount_value) %>%<% if (coupon.max_discount_amount) { %>, tối đa <%= formatCurrency(coupon.max_discount_amount) %><% } %>
+                      <% } else { %>
+                        Giảm <%= formatCurrency(coupon.discount_value) %>
+                      <% } %>
+                    </p>
+                    <small>Đơn từ <%= formatCurrency(coupon.min_order_amount) %></small>
+                    <% if (coupon.per_user_limit) { %><small>Còn <%= coupon.remaining_user_uses %>/<%= coupon.per_user_limit %> lượt cho tài khoản này</small><% } %>
+                    <% if (coupon.is_eligible) { %>
+                      <a class="btn btn-small" href="/don-hang/thanh-toan?coupon=<%= encodeURIComponent(coupon.code) %>">Dùng mã</a>
+                    <% } else if (coupon.user_limit_reached) { %>
+                      <span class="coupon-state">Đã hết lượt dùng</span>
+                    <% } else { %>
+                      <span class="coupon-state">Mua thêm <%= formatCurrency(coupon.amount_needed) %></span>
+                    <% } %>
+                  </article>
+                <% }) %>
+              </div>
+            </section>
+          <% } %>
+        </div>
+
+        <aside class="summary">
+          <h2>Tóm tắt đơn hàng</h2>
+          <div><span>Số lượng</span><b><%= summary.totalQuantity %> sản phẩm</b></div>
+          <div><span>Tạm tính</span><b><%= formatCurrency(summary.subtotal) %></b></div>
+          <div><span>Phí giao hàng dự kiến</span><span><%= shippingFee === 0 ? 'Miễn phí' : formatCurrency(shippingFee) %></span></div>
+          <% if (freeShippingRemaining > 0) { %>
+            <div class="shipping-progress"><span style="width:<%= Math.min(100, summary.subtotal / 10000000 * 100) %>%"></span></div>
+            <small>Mua thêm <%= formatCurrency(freeShippingRemaining) %> để miễn phí giao hàng.</small>
+          <% } else { %>
+            <p class="coupon-success">✓ Đơn hàng đã đạt điều kiện miễn phí giao hàng.</p>
+          <% } %>
+          <hr>
+          <div class="grand"><span>Dự kiến</span><b><%= formatCurrency(summary.subtotal + shippingFee) %></b></div>
+          <a class="btn full" href="/don-hang/thanh-toan">Tiến hành thanh toán</a>
+          <a class="btn btn-outline full" href="/san-pham">Mua thêm sản phẩm</a>
+        </aside>
+      </div>
+    <% } %>
+  </div>
+</section>
 <%- include('../partials/footer') %>
