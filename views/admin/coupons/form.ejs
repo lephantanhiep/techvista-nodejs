@@ -1,3 +1,51 @@
 <%- include('../partials/top') %>
-<form class="form-card wide admin-form" method="post" action="<%= coupon ? `/admin/ma-giam-gia/${coupon.id}?_method=PUT` : '/admin/ma-giam-gia' %>"><%- include('../../partials/errors', { errors }) %><div class="form-grid"><label>Mã giảm giá<input name="code" value="<%= old.code || coupon?.code || '' %>" required></label><label>Tên chương trình<input name="name" value="<%= old.name || coupon?.name || '' %>" required></label><label>Loại giảm<select name="discountType"><option value="percent" <%= (old.discountType||coupon?.discount_type)==='percent'?'selected':'' %>>Phần trăm</option><option value="fixed" <%= (old.discountType||coupon?.discount_type)==='fixed'?'selected':'' %>>Số tiền cố định</option></select></label><label>Giá trị giảm<input type="number" min="1" name="discountValue" value="<%= old.discountValue || coupon?.discount_value || '' %>" required></label><label>Đơn tối thiểu<input type="number" min="0" name="minOrderAmount" value="<%= old.minOrderAmount ?? coupon?.min_order_amount ?? 0 %>"></label><label>Giảm tối đa<input type="number" min="0" name="maxDiscountAmount" value="<%= old.maxDiscountAmount || coupon?.max_discount_amount || '' %>"></label><label>Giới hạn lượt dùng<input type="number" min="1" name="usageLimit" value="<%= old.usageLimit || coupon?.usage_limit || '' %>"></label><label>Trạng thái<select name="status"><option value="active" <%= (old.status||coupon?.status||'active')==='active'?'selected':'' %>>Hoạt động</option><option value="inactive" <%= (old.status||coupon?.status)==='inactive'?'selected':'' %>>Tạm ngưng</option></select></label><label>Bắt đầu<input type="datetime-local" name="startAt" value="<%= old.startAt || (coupon ? new Date(coupon.start_at).toISOString().slice(0,16) : '') %>" required></label><label>Kết thúc<input type="datetime-local" name="endAt" value="<%= old.endAt || (coupon ? new Date(coupon.end_at).toISOString().slice(0,16) : '') %>" required></label></div><div class="form-actions"><a class="btn btn-outline" href="/admin/ma-giam-gia">Quay lại</a><button class="btn"><%= coupon?'Lưu thay đổi':'Tạo mã' %></button></div></form>
+<form class="form-card wide admin-form" method="post" action="<%= coupon ? `/admin/ma-giam-gia/${coupon.id}?_method=PUT` : '/admin/ma-giam-gia' %>">
+  <%- include('../../partials/errors', { errors }) %>
+  <div class="form-grid">
+    <label>Mã giảm giá
+      <input name="code" value="<%= old.code || coupon?.code || '' %>" required>
+    </label>
+    <label>Tên chương trình
+      <input name="name" value="<%= old.name || coupon?.name || '' %>" required>
+    </label>
+    <label>Loại giảm
+      <select name="discountType">
+        <option value="percent" <%= (old.discountType || coupon?.discount_type) === 'percent' ? 'selected' : '' %>>Phần trăm</option>
+        <option value="fixed" <%= (old.discountType || coupon?.discount_type) === 'fixed' ? 'selected' : '' %>>Số tiền cố định</option>
+      </select>
+    </label>
+    <label>Giá trị giảm
+      <input type="number" min="1" name="discountValue" value="<%= old.discountValue || coupon?.discount_value || '' %>" required>
+    </label>
+    <label>Đơn tối thiểu
+      <input type="number" min="0" name="minOrderAmount" value="<%= old.minOrderAmount ?? coupon?.min_order_amount ?? 0 %>">
+    </label>
+    <label>Giảm tối đa
+      <input type="number" min="0" name="maxDiscountAmount" value="<%= old.maxDiscountAmount || coupon?.max_discount_amount || '' %>">
+    </label>
+    <label>Giới hạn toàn hệ thống
+      <input type="number" min="1" name="usageLimit" value="<%= old.usageLimit || coupon?.usage_limit || '' %>" placeholder="Để trống = không giới hạn">
+    </label>
+    <label>Giới hạn mỗi khách
+      <input type="number" min="1" name="perUserLimit" value="<%= old.perUserLimit || coupon?.per_user_limit || '' %>" placeholder="Ví dụ: 1 hoặc 2 lần">
+    </label>
+    <label>Trạng thái
+      <select name="status">
+        <option value="active" <%= (old.status || coupon?.status || 'active') === 'active' ? 'selected' : '' %>>Hoạt động</option>
+        <option value="inactive" <%= (old.status || coupon?.status) === 'inactive' ? 'selected' : '' %>>Tạm ngưng</option>
+      </select>
+    </label>
+    <label>Bắt đầu
+      <input type="datetime-local" name="startAt" value="<%= old.startAt || (coupon ? new Date(coupon.start_at).toISOString().slice(0,16) : '') %>" required>
+    </label>
+    <label>Kết thúc
+      <input type="datetime-local" name="endAt" value="<%= old.endAt || (coupon ? new Date(coupon.end_at).toISOString().slice(0,16) : '') %>" required>
+    </label>
+  </div>
+  <p class="form-hint">Giới hạn mỗi khách được theo dõi bằng bảng <code>coupon_usages</code>. Đơn bị hủy sẽ trả lại lượt dùng cho khách.</p>
+  <div class="form-actions">
+    <a class="btn btn-outline" href="/admin/ma-giam-gia">Quay lại</a>
+    <button class="btn"><%= coupon ? 'Lưu thay đổi' : 'Tạo mã' %></button>
+  </div>
+</form>
 <%- include('../partials/bottom') %>

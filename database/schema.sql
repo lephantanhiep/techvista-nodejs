@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS contact_messages;
 DROP TABLE IF EXISTS login_activity;
 DROP TABLE IF EXISTS product_reviews;
 DROP TABLE IF EXISTS wishlists;
+DROP TABLE IF EXISTS coupon_usages;
 DROP TABLE IF EXISTS order_status_history;
 DROP TABLE IF EXISTS order_details;
 DROP TABLE IF EXISTS orders;
@@ -121,6 +122,7 @@ CREATE TABLE coupons (
   min_order_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
   max_discount_amount DECIMAL(15,2) NULL,
   usage_limit INT NULL,
+  per_user_limit INT NULL,
   used_count INT NOT NULL DEFAULT 0,
   start_at DATETIME NOT NULL,
   end_at DATETIME NOT NULL,
@@ -163,6 +165,21 @@ CREATE TABLE order_details (
   subtotal DECIMAL(15,2) NOT NULL,
   CONSTRAINT fk_order_detail_order FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,
   CONSTRAINT fk_order_detail_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE coupon_usages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  coupon_id INT NOT NULL,
+  user_id INT NOT NULL,
+  order_id INT NOT NULL,
+  status ENUM('used','cancelled') NOT NULL DEFAULT 'used',
+  used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  cancelled_at DATETIME NULL,
+  UNIQUE KEY uq_coupon_usage_order(order_id),
+  CONSTRAINT fk_coupon_usage_coupon FOREIGN KEY(coupon_id) REFERENCES coupons(id) ON DELETE CASCADE,
+  CONSTRAINT fk_coupon_usage_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_coupon_usage_order FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  INDEX idx_coupon_usage_user(coupon_id, user_id, status)
 ) ENGINE=InnoDB;
 
 CREATE TABLE order_status_history (

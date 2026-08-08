@@ -1,4 +1,5 @@
 const { pool } = require('../config/database');
+const CartModel = require('./CartModel');
 
 class WishlistModel {
   static async list(userId) {
@@ -37,6 +38,76 @@ class WishlistModel {
       [userId, productId]
     );
     return true;
+  }
+
+  /** Chuyển một sản phẩm yêu thích vào giỏ trong cùng transaction. */
+  static async moveToCart(userId, productId) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [rows] = await connection.execute(`
+        SELECT w.id, p.name
+        FROM wishlists w
+        JOIN products p ON p.id = w.product_id
+        WHERE w.user_id = ? AND w.product_id = ?
+        FOR UPDATE
+      `, [userId, productId]);
+      const wishedItem = rows[0];
+      if (!wishedItem) throw new Error('Sản phẩm không còn trong danh sách yêu thích.');
+
+      await CartModel.addWithConnection(connection, userId, productId, 1);
+      await connection.execute('DELETE FROM wishlists WHERE id = ?', [wishedItem.id]);
+      await connection.commit();
+      return wishedItem.name;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
+  /**
+   * Chuyển toàn bộ sản phẩm có thể mua vào giỏ.
+   * Sản phẩm hết hàng/ngừng bán được giữ lại trong yêu thích để khách theo dõi.
+   */
+  static async moveAllToCart(userId) {
+    const connection = await pool.getConnection();
+    const result = { moved: [], skipped: [] };
+    try {
+      await connection.beginTransaction();
+      const [items] = await connection.execute(`
+        SELECT w.id AS wishlist_id, w.product_id, p.name, p.stock, p.status
+        FROM wishlists w
+        JOIN products p ON p.id = w.product_id
+        WHERE w.user_id = ?
+        ORDER BY w.created_at ASC
+        FOR UPDATE
+      `, [userId]);
+
+      for (const item of items) {
+        if (item.status !== 'active' || Number(item.stock) < 1) {
+          result.skipped.push(item.name);
+          continue;
+        }
+        try {
+          await CartModel.addWithConnection(connection, userId, item.product_id, 1);
+          await connection.execute('DELETE FROM wishlists WHERE id = ?', [item.wishlist_id]);
+          result.moved.push(item.name);
+        } catch (error) {
+          // Giữ sản phẩm trong yêu thích nếu giỏ đã đạt đúng mức tồn kho.
+          result.skipped.push(item.name);
+        }
+      }
+
+      await connection.commit();
+      return result;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   }
 }
 

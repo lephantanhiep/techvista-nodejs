@@ -15,11 +15,25 @@ exports.checkout = async (req, res) => {
     req.flash('error', 'Giỏ hàng đang trống.');
     return res.redirect('/gio-hang');
   }
-  res.render('orders/checkout', {
+
+  const requestedCode = String(req.query.coupon || '').trim();
+  const coupon = requestedCode
+    ? await CouponModel.findValidByCode(requestedCode, req.session.user.id)
+    : null;
+  const errors = [];
+  if (requestedCode && !coupon) {
+    errors.push('Mã giảm giá không hợp lệ hoặc tài khoản đã hết lượt sử dụng.');
+  }
+  const discount = calculateCouponDiscount(coupon, summary.subtotal);
+  if (coupon && !discount) {
+    errors.push(`Đơn hàng chưa đạt mức tối thiểu ${coupon.min_order_amount}.`);
+  }
+  const shippingFee = calculateShippingFee(summary.subtotal - discount);
+
+  res.status(errors.length ? 422 : 200).render('orders/checkout', {
     title: 'Thanh toán', user, items, summary,
-    coupon: null, discount: 0,
-    shippingFee: calculateShippingFee(summary.subtotal),
-    errors: [], old: {}
+    coupon, discount, shippingFee,
+    errors, old: requestedCode ? { couponCode: requestedCode } : {}
   });
 };
 
@@ -30,7 +44,7 @@ exports.previewCoupon = async (req, res) => {
     CartModel.summary(req.session.user.id)
   ]);
   const coupon = req.body.couponCode
-    ? await CouponModel.findValidByCode(req.body.couponCode)
+    ? await CouponModel.findValidByCode(req.body.couponCode, req.session.user.id)
     : null;
   const errors = [];
   if (req.body.couponCode && !coupon) errors.push('Mã giảm giá không hợp lệ hoặc đã hết hạn.');

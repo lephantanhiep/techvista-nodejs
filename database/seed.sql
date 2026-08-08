@@ -41,10 +41,10 @@ INSERT INTO products(category_id,name,slug,sku,brand,price,original_price,stock,
 (10,'Ổ cứng SSD Rocket 1TB','o-cung-ssd-rocket-1tb','TV-LK-001','Rocket',2190000,2590000,44,79,'/images/products/15.svg','SSD NVMe tốc độ cao cho máy tính và laptop.','Giải pháp nâng cấp giúp hệ điều hành khởi động nhanh và ứng dụng phản hồi mượt hơn.','Dung lượng: 1TB\nChuẩn: M.2 NVMe PCIe 4.0\nĐọc: 5000MB/s\nGhi: 4500MB/s','ssd,nvme,1tb',60,'active',1),
 (11,'Router Wi-Fi 6 Mesh AX3000','router-wifi-6-mesh-ax3000','TV-NW-001','NetMax',2690000,3190000,22,38,'/images/products/16.svg','Router Wi-Fi 6 hỗ trợ Mesh và nhiều thiết bị.','Phù hợp căn hộ, nhà nhiều tầng và nhu cầu kết nối ổn định cho học tập, làm việc.','Chuẩn: Wi-Fi 6 AX3000\nCổng: Gigabit\nMesh: Có\nỨng dụng quản lý: Có','wifi 6,mesh,router',24,'active',1);
 
-INSERT INTO coupons(code,name,discount_type,discount_value,min_order_amount,max_discount_amount,usage_limit,used_count,start_at,end_at,status) VALUES
-('TECH10','Giảm 10% tối đa 1 triệu','percent',10,5000000,1000000,200,12,'2026-01-01 00:00:00','2027-12-31 23:59:59','active'),
-('FREESHIP','Hỗ trợ phí giao hàng','fixed',30000,500000,NULL,500,25,'2026-01-01 00:00:00','2027-12-31 23:59:59','active'),
-('TV200K','Giảm trực tiếp 200.000đ','fixed',200000,3000000,NULL,100,4,'2026-01-01 00:00:00','2027-12-31 23:59:59','active');
+INSERT INTO coupons(code,name,discount_type,discount_value,min_order_amount,max_discount_amount,usage_limit,per_user_limit,used_count,start_at,end_at,status) VALUES
+('TECH10','Giảm 10% tối đa 1 triệu','percent',10,5000000,1000000,200,1,12,'2026-01-01 00:00:00','2027-12-31 23:59:59','active'),
+('FREESHIP','Hỗ trợ phí giao hàng','fixed',30000,500000,NULL,500,2,25,'2026-01-01 00:00:00','2027-12-31 23:59:59','active'),
+('TV200K','Giảm trực tiếp 200.000đ','fixed',200000,3000000,NULL,100,1,4,'2026-01-01 00:00:00','2027-12-31 23:59:59','active');
 
 INSERT INTO carts(user_id) VALUES (2),(3),(4);
 INSERT INTO cart_items(cart_id,product_id,quantity) VALUES (1,13,1),(1,8,1),(2,3,1);
@@ -60,10 +60,27 @@ INSERT INTO order_details(order_id,product_id,product_name,product_sku,unit_pric
 (2,7,'Màn hình Vision 27 inch 2K','TV-MH-001',6990000,1,6990000),
 (3,5,'Tai nghe AirSound Pro ANC','TV-AS-001',4990000,1,4990000);
 
-INSERT INTO product_reviews(user_id,product_id,rating,comment,status,created_at) VALUES
-(2,1,5,'Máy đẹp, màn hình mượt và camera chụp tốt.','approved','2026-08-02 19:00:00'),
-(3,7,4,'Màn hình rõ, màu ổn; chân đế chắc chắn.','approved','2026-08-03 20:00:00'),
-(4,5,5,'Chống ồn hiệu quả, đeo lâu vẫn thoải mái.','pending','2026-08-04 08:30:00');
+
+INSERT INTO coupon_usages(coupon_id,user_id,order_id,status,used_at) VALUES
+(1,2,1,'used','2026-08-01 09:30:00'),
+(3,4,3,'used','2026-08-03 10:00:00');
+
+
+INSERT INTO order_status_history(order_id,old_status,new_status,changed_by_user_id,changed_by_role,note,created_at) VALUES
+(1,NULL,'pending',2,'customer','Khách hàng tạo đơn hàng','2026-08-01 09:30:00'),
+(1,'pending','confirmed',1,'admin','Đã xác nhận thông tin và tồn kho','2026-08-01 10:00:00'),
+(1,'confirmed','shipping',1,'admin','Đã bàn giao cho đơn vị vận chuyển','2026-08-01 14:00:00'),
+(1,'shipping','completed',1,'admin','Giao hàng thành công','2026-08-02 16:30:00'),
+(2,NULL,'pending',3,'customer','Khách hàng tạo đơn hàng','2026-08-02 14:15:00'),
+(2,'pending','confirmed',1,'admin','Đã xác nhận chuyển khoản','2026-08-02 15:00:00'),
+(2,'confirmed','shipping',1,'admin','Đơn hàng đang được giao','2026-08-03 08:00:00'),
+(3,NULL,'pending',4,'customer','Khách hàng tạo đơn hàng','2026-08-03 10:00:00'),
+(3,'pending','confirmed',1,'admin','Đã gọi xác nhận với khách hàng','2026-08-03 10:30:00');
+
+INSERT INTO product_reviews(user_id,product_id,rating,comment,status,verified_purchase,created_at) VALUES
+(2,1,5,'Máy đẹp, màn hình mượt và camera chụp tốt.','approved',1,'2026-08-02 19:00:00'),
+(3,7,4,'Màn hình rõ, màu ổn; chân đế chắc chắn.','approved',0,'2026-08-03 20:00:00'),
+(4,5,5,'Chống ồn hiệu quả, đeo lâu vẫn thoải mái.','pending',0,'2026-08-04 08:30:00');
 
 INSERT INTO contact_messages(full_name,email,phone,subject,message,status) VALUES
 ('Phạm Quốc Bảo','bao.pham@example.com','0903333333','Tư vấn laptop','Tôi cần tư vấn laptop cho ngành thiết kế đồ họa.','new'),

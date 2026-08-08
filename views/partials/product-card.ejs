@@ -19,10 +19,16 @@
     <div class="card-actions">
       <a class="btn btn-outline" href="/san-pham/<%= product.slug %>">Chi tiết</a>
       <% if (currentUser) { %>
-        <form method="post" action="/gio-hang/them">
-          <input type="hidden" name="productId" value="<%= product.id %>"><input type="hidden" name="quantity" value="1">
-          <button class="btn">Thêm giỏ</button>
-        </form>
+        <% if (typeof wishlistMoveMode !== 'undefined' && wishlistMoveMode) { %>
+          <form method="post" action="/yeu-thich/<%= product.id %>/chuyen-vao-gio">
+            <button class="btn" <%= product.status !== 'active' || Number(product.stock) < 1 ? 'disabled' : '' %>>Chuyển vào giỏ</button>
+          </form>
+        <% } else { %>
+          <form method="post" action="/gio-hang/them">
+            <input type="hidden" name="productId" value="<%= product.id %>"><input type="hidden" name="quantity" value="1">
+            <button class="btn" <%= product.status !== 'active' || Number(product.stock) < 1 ? 'disabled' : '' %>>Thêm giỏ</button>
+          </form>
+        <% } %>
       <% } else { %><a class="btn" href="/auth/dang-nhap">Mua ngay</a><% } %>
     </div>
   </div>
